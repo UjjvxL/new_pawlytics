@@ -9,6 +9,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: true,
+  // One retry on CI so a single flaky live-data check (Google Places, Maps) cannot block
+  // a deploy; local runs keep zero retries so flakiness stays visible.
+  retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: {
     baseURL: liveBaseUrl || "http://127.0.0.1:4173",
