@@ -1,5 +1,6 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
+import AppErrorBoundary from "./AppErrorBoundary";
 import Landing from "./landing/Landing";
 import { isLandingPath } from "./landing/route";
 
@@ -27,9 +28,11 @@ if (isLandingPath(window.location)) {
   const App = lazy(() => import("./App"));
   createRoot(root).render(
     <StrictMode>
-      <Suspense fallback={null}>
-        <App />
-      </Suspense>
+      <AppErrorBoundary>
+        <Suspense fallback={null}>
+          <App />
+        </Suspense>
+      </AppErrorBoundary>
     </StrictMode>,
   );
 }

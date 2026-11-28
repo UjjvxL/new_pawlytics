@@ -456,3 +456,18 @@ test("map header and bottom controls stay aligned at phone widths", async ({
   expect(layout.header.left).toBeGreaterThanOrEqual(0);
   expect(layout.header.right).toBeLessThanOrEqual(layout.viewportWidth);
 });
+
+test("an unexpected app error shows a reload screen instead of a blank page", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser is enough for the safety net.");
+  await page.addInitScript(() => {
+    // Simulate an unexpected failure inside one of the map app's effects.
+    Object.defineProperty(navigator.geolocation, "watchPosition", {
+      value: () => {
+        throw new Error("Simulated failure inside the map app");
+      },
+    });
+  });
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Reload page" })).toBeVisible();
+});

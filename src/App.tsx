@@ -330,6 +330,19 @@ function routeRisk(route: WalkingRoute, sightings: Sighting[]) {
   return Math.round(total * 10) / 10;
 }
 
+/**
+ * Google Maps disables itself after a key, quota or billing failure, and its objects can
+ * then throw or return undefined. Tearing down map overlays must never take the whole
+ * app down with it: the OpenStreetMap fallback is still usable.
+ */
+function detachFromGoogleMap(teardown: () => void) {
+  try {
+    teardown();
+  } catch (error) {
+    console.warn("Skipped Google Maps cleanup after a Maps failure", error);
+  }
+}
+
 export default function App() {
   const appShell = useRef<HTMLElement>(null);
   const mapNode = useRef<HTMLDivElement>(null);
@@ -702,12 +715,12 @@ export default function App() {
     return () => {
       if (watchId.current !== undefined)
         navigator.geolocation.clearWatch(watchId.current);
-      listener.remove();
+      listener?.remove();
     };
   }, [mapsReady]);
 
   useEffect(() => {
-    if (!mapsReady || !map.current || !sightingsReady) return;
+    if (!mapsReady || mapsFailed || !map.current || !sightingsReady) return;
     const visibleSightings = (
       testMode ? [...sightings, ...manualSightings] : sightings
     ).filter((s) => (testMode || demoMode || !s.testOnly) && isActiveSighting(s, riskClock));
@@ -804,11 +817,11 @@ export default function App() {
     };
     renderLayers();
     const idleListener = map.current.addListener("idle", renderLayers);
-    return () => {
-      idleListener.remove();
+    return () => detachFromGoogleMap(() => {
+      idleListener?.remove();
       clearLayers();
-    };
-  }, [mapsReady, sightingsReady, sightings, testMode, demoMode, manualSightings, riskClock]);
+    });
+  }, [mapsReady, mapsFailed, sightingsReady, sightings, testMode, demoMode, manualSightings, riskClock]);
 
   useEffect(() => {
     if (!mapsReady || testMode) return;
@@ -871,7 +884,7 @@ export default function App() {
   }, [mapsReady, demoMode, testMode, location]);
 
   useEffect(() => {
-    if (!mapsReady || !map.current) return;
+    if (!mapsReady || mapsFailed || !map.current) return;
     const clear = () => {
       careMarkers.current.forEach((marker) => (marker.map = null));
       careMarkers.current = [];
@@ -898,8 +911,8 @@ export default function App() {
     };
     render();
     const listener = map.current.addListener("idle", render);
-    return () => { listener.remove(); clear(); };
-  }, [mapsReady, carePlaces, careFilters]);
+    return () => detachFromGoogleMap(() => { listener?.remove(); clear(); });
+  }, [mapsReady, mapsFailed, carePlaces, careFilters]);
 
   useEffect(() => {
     if (
@@ -963,7 +976,7 @@ export default function App() {
         }
       },
     );
-    return () => listener.remove();
+    return () => listener?.remove();
   }, [
     mapsReady,
     testMode,
