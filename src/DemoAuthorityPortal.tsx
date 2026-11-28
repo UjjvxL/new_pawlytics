@@ -15,7 +15,7 @@ type DemoTab = "command" | "districts" | "incidents" | "abc" | "network" | "ward
 export default function DemoAuthorityPortal() {
   const [tab, setTab] = useState<DemoTab>("command");
   const [district, setDistrict] = useState("NCR Region");
-  const [admin, setAdmin] = useState("nirmalnpatel54321@gmail.com");
+  const [admin, setAdmin] = useState("ward.officer@example.org");
   const [selectedIncident, setSelectedIncident] = useState<(typeof DEMO_INCIDENTS)[number] | null>(null);
   const [dispatches, setDispatches] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
@@ -45,7 +45,7 @@ export default function DemoAuthorityPortal() {
         <div className="da-live"><i /> LIVE DEMO <small>Simulated data</small></div>
         <nav>{tabs.map(([id, label, icon]) => <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{icon}<span>{label}</span>{id === "incidents" && <b>5</b>}</button>)}</nav>
         <div className="da-ecosystem"><small>CONNECTED ECOSYSTEM</small><span>18 municipalities</span><span>64 hospitals & ARV centres</span><span>31 NGOs · 126 field teams</span><span>284K citizen accounts</span></div>
-        <footer><ShieldCheck size={16} /><div><strong>Sample presenter</strong><select value={admin} onChange={(event) => setAdmin(event.target.value)}><option>nirmalnpatel54321@gmail.com</option><option>ujjvalxix19@gmail.com</option></select></div></footer>
+        <footer><ShieldCheck size={16} /><div><strong>Sample presenter</strong><select value={admin} onChange={(event) => setAdmin(event.target.value)}><option>ward.officer@example.org</option><option>district.admin@example.org</option></select></div></footer>
       </aside>
       <section className="da-main"><div className="da-presentation-banner"><strong>Presentation mode · sample data</strong><span>No real dispatches, verified evidence or medical records.</span><a href="/authority/live">Staff sign-in</a><a href="/demo">Resident view</a></div>
         <header><div><small>NCR / UNIFIED OPERATIONS</small><h1>{tabs.find(([id]) => id === tab)?.[1]}</h1><p>Stray-dog safety, public health and humane population management</p></div><div className="da-head-actions"><select value={district} onChange={(event) => setDistrict(event.target.value)}><option>NCR Region</option>{DEMO_DISTRICTS.map((item) => <option key={item.name}>{item.name}</option>)}</select><button onClick={() => void exportSnapshot()}><Download size={15} /> Export PDF</button></div></header>

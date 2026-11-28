@@ -340,8 +340,8 @@ test("NCR authority demo connects command, district, incident, ABC and care oper
   if (testInfo.project.name === "desktop-chrome") {
     const admin = page.locator(".da-sidebar footer select");
     await expect(admin.locator("option")).toHaveCount(2);
-    await admin.selectOption({ label: "ujjvalxix19@gmail.com" });
-    await expect(admin).toHaveValue("ujjvalxix19@gmail.com");
+    await admin.selectOption({ label: "district.admin@example.org" });
+    await expect(admin).toHaveValue("district.admin@example.org");
   }
 
   await page.getByRole("button", { name: /Bites & incidents/ }).click();
