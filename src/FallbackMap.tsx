@@ -71,7 +71,9 @@ export function FallbackRouteSheet({ location, close, compareSample }: { locatio
       <small>Sample destinations in Greater Noida</small>
       {NCR_DEMO_DESTINATIONS.map(place => <button key={place.label} type="button" onClick={() => setDestination(place.label + ", Greater Noida")}>{place.label}</button>)}
     </div>}
-    <p className="medical-note">Directions for your own walk open in Google Maps.</p>
+    <p className="medical-note">{compareSample
+      ? "Directions for your own walk open in Google Maps. The sample comparison uses a fixed route."
+      : "Directions open in Google Maps. Pawlytics route risk comparison is unavailable in this mode."}</p>
     {start && destination.trim() && <a className="care-link" href={`https://www.google.com/maps/dir/?${params}`} target="_blank" rel="noreferrer"><ExternalLink size={18} />Open walking directions</a>}
   </section></div>;
 }
