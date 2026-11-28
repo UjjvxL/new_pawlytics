@@ -73,6 +73,8 @@ import PawLogo from "./PawLogo";
 import DemoAuthorityPortal from "./DemoAuthorityPortal";
 import WatchDemo from "./WatchDemo";
 import CctvDemo from "./CctvDemo";
+import DemoCaseReceipt from "./DemoCaseReceipt";
+import { DEMO_CASE_LABEL, SAMPLE_INCIDENT, clearDemoCase, createDemoCase, onDemoCaseRestore, readDemoCase, saveDemoCase, type DemoCase } from "./demoCase";
 import AuthorityMfa, { MfaSignIn } from "./AuthorityMfa";
 import AuthorityOperations from "./AuthorityOperations";
 import {
@@ -375,6 +377,10 @@ export default function App() {
     window.location.pathname === "/test" ||
     new URLSearchParams(window.location.search).has("test");
   const demoMode = window.location.pathname === "/demo";
+  const [demoCase, setDemoCase] = useState(() => (demoMode ? readDemoCase() : null));
+  const [receiptOpen, setReceiptOpen] = useState(() => demoMode && new URLSearchParams(window.location.search).has("receipt"));
+  const [reportSample, setReportSample] = useState(() => demoMode && new URLSearchParams(window.location.search).get("report") === "sample");
+  useEffect(() => (demoMode ? onDemoCaseRestore(setDemoCase) : undefined), [demoMode]);
   const [manualSightings, setManualSightings] = useState<Sighting[]>([]);
   const [placementMode, setPlacementMode] = useState(false);
   const [originPlacementMode, setOriginPlacementMode] = useState(false);
@@ -1221,6 +1227,26 @@ export default function App() {
         )}
       </div>
       {demoMode && (
+        <button
+          type="button"
+          className="demo-case-chip"
+          onClick={() => {
+            if (demoCase) return setReceiptOpen(true);
+            setReportSample(true);
+            setReportOpen(true);
+          }}
+        >
+          <ShieldCheck size={15} />
+          {demoCase ? (
+            <span>
+              Case <strong>{demoCase.id}</strong> · {demoCase.statusLabel}
+            </span>
+          ) : (
+            <span>Try sample incident</span>
+          )}
+        </button>
+      )}
+      {demoMode && (
         <>
           <button
             className={
@@ -1486,8 +1512,33 @@ export default function App() {
           testMode={testMode}
           initialLocation={location}
           locate={locate}
-          close={() => setReportOpen(false)}
+          close={() => {
+            setReportOpen(false);
+            setReportSample(false);
+          }}
           onStatus={setNotice}
+          sampleOnOpen={reportSample}
+          onDemoCase={(item) => {
+            setDemoCase(item);
+            setReceiptOpen(true);
+            window.history.replaceState(null, "", "/demo?receipt=1");
+          }}
+        />
+      )}
+      {demoMode && receiptOpen && demoCase && (
+        <DemoCaseReceipt
+          item={demoCase}
+          close={() => {
+            setReceiptOpen(false);
+            window.history.replaceState(null, "", "/demo");
+          }}
+          reset={() => {
+            clearDemoCase();
+            setDemoCase(null);
+            setReceiptOpen(false);
+            window.history.replaceState(null, "", "/demo");
+            setNotice("Demo case cleared. Ready to start again.");
+          }}
         />
       )}
       {safetyOpen && (
@@ -3218,6 +3269,8 @@ function ReportSheet({
   locate,
   close,
   onStatus,
+  sampleOnOpen = false,
+  onDemoCase,
 }: {
   presentation?: boolean;
   testMode: boolean;
@@ -3225,7 +3278,10 @@ function ReportSheet({
   locate: () => Promise<google.maps.LatLngLiteral>;
   close: () => void;
   onStatus: (v: string) => void;
+  sampleOnOpen?: boolean;
+  onDemoCase?: (item: DemoCase) => void;
 }) {
+  const [sample, setSample] = useState(false);
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("sighting");
   const [observedAt, setObservedAt] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0,16));
@@ -3262,6 +3318,26 @@ function ReportSheet({
     },
     [preview],
   );
+  function attachSamplePhoto() {
+    void fetch(SAMPLE_INCIDENT.imagePath).then(response => { if (!response.ok) throw new Error(); return response.blob(); }).then(blob => {
+      const file = new File([blob], "presentation-sample.webp", {type: "image/webp"}); setPhoto(file); setPreview(URL.createObjectURL(file));
+    }).catch(() => onStatus("Sample photo is unavailable. Choose a local photo."));
+  }
+  // Fictional sample only. The observation time is set when the scenario loads so the
+  // seven-day validation passes on any day.
+  function loadSample() {
+    speech.current?.stop();
+    setSample(true);
+    setCategory(SAMPLE_INCIDENT.category);
+    setDescription(SAMPLE_INCIDENT.description);
+    setSeverity("high");
+    setObservedAt(new Date(Date.now() - 10 * 60_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
+    attachSamplePhoto();
+  }
+  useEffect(() => {
+    if (presentation && sampleOnOpen) loadSample();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function dictate() {
     const SpeechRecognition =
       (
@@ -3305,6 +3381,14 @@ function ReportSheet({
     const observationTime = new Date(observedAt).getTime();
     if (!Number.isFinite(observationTime) || observationTime > Date.now() + 5 * 60_000 || observationTime < Date.now() - 7 * 86_400_000)
       return onStatus("Choose an observation time within the last seven days.");
+    if (presentation && sample) {
+      try {
+        const item = saveDemoCase(createDemoCase(new Date(observationTime).toISOString()));
+        close();
+        onDemoCase?.(item);
+      } catch { onStatus("Browser storage is unavailable. The demo case could not be saved."); }
+      return;
+    }
     if (presentation) {
       try {
         sessionStorage.setItem("pawlytics:presentation-report", JSON.stringify({description: description.trim(),category,severity,observedAt:new Date(observationTime).toISOString(),lat:28.4589,lng:77.4947,photoName:photo.name,mode:"presentation-only"}));
@@ -3411,12 +3495,15 @@ function ReportSheet({
           </button>
           <div>
             <h2>Report a dog sighting</h2>
-            <p>{presentation ? "Presentation draft · no server submission" : "Your report will be checked by AI"}</p>
+            <p>{presentation ? (sample ? DEMO_CASE_LABEL : "Presentation draft · no server submission") : "Your report will be checked by AI"}</p>
           </div>
         </div>
         <form onSubmit={submit}>
-          {presentation && <div className="presentation-note">Sample NCR location and local draft only. Your photo stays in this browser and is not uploaded.</div>}
-          <label className="field-label">Category<select aria-label="Report category" value={category} onChange={e => setCategory(e.target.value)}><option value="sighting">Dog sighting</option><option value="aggression">Chasing / aggression</option><option value="bite">Bite incident</option><option value="injured">Injured animal</option><option value="welfare">Animal welfare</option></select></label>
+          {presentation && (sample
+            ? <div className="presentation-note">Fictional sample incident. Submitting creates one simulated case in this browser tab. Nothing is uploaded or dispatched.</div>
+            : <div className="presentation-note">Sample NCR location and local draft only. Your photo stays in this browser and is not uploaded.</div>)}
+          {presentation && !sample && <button type="button" className="demo-sample-photo" onClick={loadSample}>Try sample incident</button>}
+          <label className="field-label">Category<select aria-label="Report category" value={category} disabled={sample} onChange={e => setCategory(e.target.value)}><option value="sighting">Dog sighting</option><option value="aggression">Chasing / aggression</option><option value="bite">Bite incident</option><option value="injured">Injured animal</option><option value="welfare">Animal welfare</option></select></label>
           <label className="field-label">Observed at<input aria-label="Observation time" type="datetime-local" required value={observedAt} onChange={e => setObservedAt(e.target.value)} /></label>
           {saving && (
             <div className="report-progress" role="status" aria-live="polite">
@@ -3465,11 +3552,13 @@ function ReportSheet({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Example: Three street dogs are barking and chasing cyclists near the gate…"
               maxLength={500}
+              readOnly={sample}
             />
             <button
               type="button"
               className={listening ? "mic active" : "mic"}
               onClick={dictate}
+              disabled={sample}
               aria-label={`Dictate report in ${speechLanguage}`}
             >
               <Mic size={20} />
@@ -3483,6 +3572,7 @@ function ReportSheet({
                 key={v}
                 className={severity === v ? `selected ${v}` : ""}
                 onClick={() => setSeverity(v)}
+                disabled={sample}
               >
                 {v === "low" ? "Calm" : v === "medium" ? "Alert" : "Danger"}
               </button>
@@ -3499,7 +3589,7 @@ function ReportSheet({
               </>
             )}
           </div>
-          <div className="photo-actions">
+          {!sample && <div className="photo-actions">
             <label>
               <Camera size={18} />
               Take photo
@@ -3533,12 +3623,8 @@ function ReportSheet({
                 }}
               />
             </label>
-          </div>
-          {presentation && <button type="button" className="demo-sample-photo" onClick={() => {
-            void fetch("/demo/dogs/street-dog-1.webp").then(response => { if (!response.ok) throw new Error(); return response.blob(); }).then(blob => {
-              const sample = new File([blob], "presentation-sample.webp", {type: "image/webp"}); setPhoto(sample); setPreview(URL.createObjectURL(sample));
-            }).catch(() => onStatus("Sample photo is unavailable. Choose a local photo."));
-          }}>Use sample photo</button>}
+          </div>}
+          {presentation && !sample && <button type="button" className="demo-sample-photo" onClick={attachSamplePhoto}>Use sample photo</button>}
           {photo && (
             <p className="photo-evidence">
               {photoSource === "camera"
@@ -3564,12 +3650,12 @@ function ReportSheet({
           <div className="location-confirm">
             <MapPin />
             <div>
-              <strong>{presentation ? "Sample NCR location" : initialLocation ? "Current location ready" : "Location permission requested on submit"}</strong>
+              <strong>{presentation ? (sample ? SAMPLE_INCIDENT.locationLabel : "Sample NCR location") : initialLocation ? "Current location ready" : "Location permission requested on submit"}</strong>
               <span>Location and time help prevent false reports</span>
             </div>
           </div>
           <button className="submit-report" disabled={saving}>
-            {saving ? stage : presentation ? "Save demo draft" : "Submit for verification"}
+            {saving ? stage : presentation ? (sample ? "Submit sample incident" : "Save demo draft") : "Submit for verification"}
           </button>
         </form>
       </section>

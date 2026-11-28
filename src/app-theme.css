@@ -460,3 +460,147 @@ body,
     transition: none;
   }
 }
+
+/* Simulated citizen-to-authority demo case (/demo and /demo/authority only). */
+.demo-case-chip {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: calc(137px + env(safe-area-inset-bottom));
+  max-width: calc(100% - 88px);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--pw-teal);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  box-shadow: var(--pw-float);
+}
+.demo-case-chip svg {
+  flex: none;
+}
+.demo-case-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.demo-case-chip:focus-visible {
+  outline: 3px solid var(--pw-mint);
+  outline-offset: 2px;
+}
+@media (min-width: 700px) {
+  .demo-case-chip {
+    left: 16px;
+    bottom: 82px;
+  }
+}
+/* The heading takes focus when the receipt opens, for screen readers; it is not a control. */
+.demo-case-receipt h2:focus {
+  outline: none;
+}
+:is(.demo-case-card, .demo-case-receipt) .demo-case-label {
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff3dc;
+  color: #7a4f0d;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+.demo-case-id {
+  font-variant-numeric: tabular-nums;
+}
+.demo-case-receipt .presentation-note {
+  font-size: 15px;
+}
+.demo-case-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 16px 0 4px;
+}
+.demo-case-facts div {
+  min-width: 0;
+}
+.demo-case-facts dt {
+  color: var(--pw-muted);
+  font-size: 12px;
+}
+.demo-case-facts dd {
+  margin: 2px 0 0;
+  color: var(--pw-ink);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.demo-case-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+.demo-case-reset {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+}
+.demo-case-card {
+  margin-bottom: 11px;
+}
+.demo-case-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.demo-case-body img {
+  flex: none;
+  width: 112px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.demo-case-body p {
+  margin: 0 0 6px;
+  color: var(--pw-ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.demo-case-body .demo-case-meta {
+  color: var(--pw-muted);
+  font-size: 11px;
+}
+.demo-case-status .da-severity {
+  margin-top: 0;
+}
+.demo-case-status[data-status="inspected"] .da-severity {
+  background: #e8f5f1;
+  color: #137766;
+}
+.demo-case-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.demo-case-actions .da-primary {
+  align-items: center;
+  padding-block: 0;
+}
+.demo-case-actions :disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 520px) {
+  .demo-case-body img {
+    width: 84px;
+    height: 64px;
+  }
+}

@@ -84,6 +84,79 @@ test("anonymous citizen presentation can save a labelled local photo draft witho
   expect(submissions).toBe(0);
 });
 
+test("sample incident becomes one simulated case shared by the citizen receipt and the authority demo", async ({
+  page,
+}) => {
+  let submissions = 0;
+  await page.route(
+    /cloudfunctions\.net\/(createReportSession|uploadReportEvidence|prepareReportVerification)/,
+    (route) => {
+      submissions++;
+      return route.abort();
+    },
+  );
+  const inspected = "Site inspected · sanitation follow-up assigned";
+  await page.goto("/demo?report=1");
+  const sheet = page.locator(".report-sheet");
+  await sheet.getByRole("button", { name: "Try sample incident" }).click();
+  await expect(sheet.locator("textarea")).toHaveValue(
+    "Two dogs chased pedestrians outside a school gate at dismissal. No bite reported.",
+  );
+  await expect(sheet.getByText("Sample school gate, Demo Sector 4 (fictional)")).toBeVisible();
+  await expect(sheet.locator(".photo-picker img")).toBeVisible();
+  await sheet.getByRole("button", { name: "Submit sample incident" }).click();
+
+  const receipt = page.getByRole("dialog", { name: "Case receipt" });
+  const id = (await receipt.locator(".demo-case-id").textContent()) ?? "";
+  expect(id).toMatch(/^PAW-DEMO-\d{4}$/);
+  await expect(receipt.getByTestId("demo-case-status")).toHaveText("Needs officer review");
+  await expect(receipt.getByText("Chasing / aggression")).toBeVisible();
+  await expect(receipt.getByText("Simulated case · no dispatch")).toBeVisible();
+  const stored = await page.evaluate(() => sessionStorage.getItem("pawlytics:demo-case:v1") || "");
+  expect(stored).toContain(id);
+  expect(stored).not.toMatch(/data:|base64|blob:/);
+
+  await receipt.getByRole("link", { name: "Open authority demo" }).click();
+  await expect(page).toHaveURL(/\/demo\/authority$/);
+  const card = page.getByRole("region", { name: `Citizen case ${id}` });
+  await expect(card.getByText("Simulated case · no dispatch")).toBeVisible();
+  await expect(
+    card.getByText(
+      "Sample image shows dog presence. Chasing was reported by the citizen. Behaviour needs officer review.",
+    ),
+  ).toBeVisible();
+  await expect(card.getByText(/\d%/)).toHaveCount(0);
+  await card.getByLabel("Sample ward team").selectOption("Ward 14 rapid response team");
+  await card.getByRole("button", { name: "Assign team" }).click();
+  await expect(card.getByText("Assigned to Ward 14 rapid response team").first()).toBeVisible();
+  await card.getByRole("button", { name: "Record site inspection" }).click();
+  await expect(card.locator(".da-severity")).toHaveText(inspected);
+  await expect(card.getByText(/^Sample ward officer · /)).toHaveCount(2);
+
+  await card.getByRole("link", { name: "View citizen receipt" }).click();
+  await expect(receipt.locator(".demo-case-id")).toHaveText(id);
+  await expect(receipt.getByTestId("demo-case-status")).toHaveText(inspected);
+  await page.reload();
+  await expect(receipt.locator(".demo-case-id")).toHaveText(id);
+  await expect(receipt.getByTestId("demo-case-status")).toHaveText(inspected);
+  await expect(receipt.getByText("Ward 14 rapid response team", { exact: true })).toBeVisible();
+
+  const draft = JSON.stringify({ mode: "presentation-only" });
+  await page.evaluate((value) => sessionStorage.setItem("pawlytics:presentation-report", value), draft);
+  await receipt.getByRole("button", { name: "Reset demo" }).click();
+  await expect(receipt).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Try sample incident" })).toBeVisible();
+  expect(
+    await page.evaluate(() => [
+      sessionStorage.getItem("pawlytics:demo-case:v1"),
+      sessionStorage.getItem("pawlytics:presentation-report"),
+    ]),
+  ).toEqual([null, draft]);
+  await page.goto("/demo/authority");
+  await expect(page.getByRole("heading", { name: "No citizen case in this tab yet" })).toBeVisible();
+  expect(submissions).toBe(0);
+});
+
 test("voice controls select English, Hindi and Marathi and preserve transcribed text", async ({
   page,
 }) => {
