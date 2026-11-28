@@ -24,7 +24,7 @@
 - Product homepage at `/` for city and animal-care teams, with a clear path for residents to the live map.
 - A WebGL scale model of a ward (three.js, loaded only after the page is on screen) pinned behind the hero and the "How it works" story. Scrolling moves the camera through the four steps: a report drops, the checks run, a hotspot forms, and a ward team drives out. A progress rail jumps between steps.
 - Motion system: smooth scrolling (Lenis), word-by-word headline reveals, scroll-linked transitions, tilting demo cards, and a magnetic custom cursor that leaves paw prints over the map.
-- Fallbacks: without WebGL (or with Data Saver) the animated 2D map stays. Touch screens get no custom cursor. With "reduce motion" turned on, there's no smooth scrolling, reveal or cursor, and the 3D story steps between states instead of moving.
+- Fallbacks: without hardware-accelerated WebGL (no WebGL, software-only graphics such as SwiftShader, or Data Saver on) the animated 2D map stays. Touch screens get no custom cursor. With "reduce motion" turned on, there's no smooth scrolling, reveal or cursor, and the 3D story steps between states instead of moving.
 - Also: the four demos with labelled sample data, how reports are checked, the commitments and limits that build trust, an FAQ, and a "Request a walkthrough" form.
 - Pre-rendered to static HTML at build time, so it appears before JavaScript loads and search engines can read it. It never loads Firebase or Google Maps.
 - The request form calls the `submitPartnerInquiry` Cloud Function, which validates the fields, rate-limits each network to 5 requests an hour, and stores requests in the private `partnerInquiries` collection (readable only by platform admins with 2-step sign-in).

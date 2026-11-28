@@ -18,10 +18,20 @@ const TOOLTIPS: Record<"caution" | "risk", { title: string; text: string }> = {
   risk: { title: "Red hotspot", text: "5 or more dogs reported nearby" },
 };
 
-function webglAvailable() {
+/**
+ * True only for GPU-backed WebGL. Software renderers (SwiftShader, llvmpipe, Windows'
+ * basic driver) can draw the scene, but slowly and at a high CPU cost, so those
+ * visitors get the 2D map instead.
+ */
+function hardwareWebgl() {
   try {
     const probe = document.createElement("canvas");
-    return Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
+    const gl = (probe.getContext("webgl2") || probe.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
   } catch {
     return false;
   }
@@ -40,7 +50,7 @@ export default function World() {
     const stage = host?.closest<HTMLElement>(".lp-stage");
     if (!host || !surface || !stage) return;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (connection?.saveData || !webglAvailable()) {
+    if (connection?.saveData || !hardwareWebgl()) {
       stage.dataset.world = "fallback";
       return;
     }
