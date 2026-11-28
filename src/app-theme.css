@@ -568,7 +568,7 @@ body,
 .sample-source { font-size: 13px; margin: 0; }
 .demo-case-receipt .da-timeline strong { font-size: 14px; }
 .demo-case-receipt .da-timeline span { font-size: 12px; }
-.demo-case-receipt .da-timeline article:last-child i { box-shadow: 0 0 0 3px #c4e5da; }
+.demo-case-receipt .demo-case-timeline > li:last-child > i { box-shadow: 0 0 0 3px #c4e5da; }
 .receipt-status { display: grid; gap: 5px; }
 .receipt-status .demo-case-id { font-size: 13px; letter-spacing: .04em; }
 .receipt-status [role="status"] { font-weight: 700; font-size: 18px; }
@@ -686,4 +686,39 @@ body,
     width: 84px;
     height: 64px;
   }
+}
+.demo-case-timeline {
+  padding: 0;
+  list-style: none;
+}
+.demo-case-timeline > li {
+  position: relative;
+  display: flex;
+  gap: 9px;
+  padding: 0 0 15px;
+}
+.demo-case-timeline > li > i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #238b72;
+  border-radius: 50%;
+  background: #238b72;
+}
+.demo-case-timeline > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 5px;
+  height: calc(100% - 10px);
+  border-left: 1px solid #ced8d3;
+}
+.demo-case-timeline > li > div {
+  display: flex;
+  flex-direction: column;
+}
+.demo-case-warning {
+  margin: 10px 0 0;
+  color: var(--pw-red);
+  font-size: 12px;
 }

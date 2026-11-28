@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader } from "@googlemaps/js-api-loader";
 import { computeWalkingRoutes, WalkingRouteRenderer, type WalkingRoute, type WalkingRoutesResult } from "./routes";
 import {
@@ -74,8 +74,9 @@ import DemoAuthorityPortal from "./DemoAuthorityPortal";
 import WatchDemo from "./WatchDemo";
 import CctvDemo from "./CctvDemo";
 import SampleRoutes from "./SampleRoutes";
-import DemoCaseReceipt from "./DemoCaseReceipt";
-import { DEMO_CASE_LABEL, SAMPLE_INCIDENT, clearDemoCase, createDemoCase, onDemoCaseRestore, readDemoCase, saveDemoCase, type DemoCase } from "./demoCase";
+import DemoCaseReceipt from "./demo-case/DemoCaseReceipt";
+import { DEMO_CASE_LABEL, DEMO_ROUTES, SAMPLE_INCIDENT, createDemoCase, sampleObservedAtInput, statusLabel, type DemoCase } from "./demo-case/model";
+import { useDemoCase } from "./demo-case/useDemoCase";
 import AuthorityMfa, { MfaSignIn } from "./AuthorityMfa";
 import AuthorityOperations from "./AuthorityOperations";
 import {
@@ -384,10 +385,30 @@ export default function App() {
   const testMode =
     window.location.pathname === "/test" ||
     new URLSearchParams(window.location.search).has("test");
-  const [demoCase, setDemoCase] = useState(() => (demoMode ? readDemoCase() : null));
+  const [demoCase, updateDemoCase] = useDemoCase(demoMode);
   const [receiptOpen, setReceiptOpen] = useState(() => demoMode && new URLSearchParams(window.location.search).has("receipt"));
   const [reportSample, setReportSample] = useState(() => demoMode && new URLSearchParams(window.location.search).get("report") === "sample");
-  useEffect(() => (demoMode ? onDemoCaseRestore(setDemoCase) : undefined), [demoMode]);
+  const showDemoCase = useCallback((item: DemoCase) => {
+    if (!updateDemoCase(item)) {
+      setNotice("Browser storage is unavailable. The demo case could not be saved.");
+      return false;
+    }
+    setReceiptOpen(true);
+    window.history.replaceState(null, "", DEMO_ROUTES.receipt);
+    return true;
+  }, [updateDemoCase]);
+  const closeReceipt = useCallback(() => {
+    setReceiptOpen(false);
+    window.history.replaceState(null, "", DEMO_ROUTES.citizen);
+  }, []);
+  const resetDemoCase = useCallback(() => {
+    if (!updateDemoCase(null)) {
+      setNotice("Browser storage is unavailable. The demo case could not be cleared.");
+      return;
+    }
+    closeReceipt();
+    setNotice("Demo case cleared. Ready to start again.");
+  }, [updateDemoCase, closeReceipt]);
   const [manualSightings, setManualSightings] = useState<Sighting[]>([]);
   const [placementMode, setPlacementMode] = useState(false);
   const [originPlacementMode, setOriginPlacementMode] = useState(false);
@@ -1239,15 +1260,18 @@ export default function App() {
           type="button"
           className="demo-case-chip"
           onClick={() => {
-            if (demoCase) return setReceiptOpen(true);
-            setReportSample(true);
-            setReportOpen(true);
+            if (demoCase) {
+              setReceiptOpen(true);
+            } else {
+              setReportSample(true);
+              setReportOpen(true);
+            }
           }}
         >
-          <ShieldCheck size={15} />
+          <ShieldCheck size={15} aria-hidden="true" />
           {demoCase ? (
             <span>
-              Case <strong>{demoCase.id}</strong> · {demoCase.statusLabel}
+              Case <strong>{demoCase.id}</strong> · {statusLabel(demoCase)}
             </span>
           ) : (
             <span>Try sample incident</span>
@@ -1530,11 +1554,7 @@ export default function App() {
           }}
           onStatus={setNotice}
           sampleOnOpen={reportSample}
-          onDemoCase={(item) => {
-            setDemoCase(item);
-            setReceiptOpen(true);
-            window.history.replaceState(null, "", "/demo?receipt=1");
-          }}
+          onDemoCase={showDemoCase}
         />
       )}
       {demoMode && sampleRoutesOpen && <SampleRoutes close={() => {
@@ -1542,21 +1562,7 @@ export default function App() {
         requestAnimationFrame(() => sampleRouteTrigger.current?.focus({ preventScroll: true }));
       }} />}
       {demoMode && receiptOpen && demoCase && (
-        <DemoCaseReceipt
-          item={demoCase}
-          onChange={setDemoCase}
-          close={() => {
-            setReceiptOpen(false);
-            window.history.replaceState(null, "", "/demo");
-          }}
-          reset={() => {
-            clearDemoCase();
-            setDemoCase(null);
-            setReceiptOpen(false);
-            window.history.replaceState(null, "", "/demo");
-            setNotice("Demo case cleared. Ready to start again.");
-          }}
-        />
+        <DemoCaseReceipt item={demoCase} onChange={updateDemoCase} close={closeReceipt} reset={resetDemoCase} />
       )}
       {safetyOpen && (
         <SafetySheet location={location} close={() => setSafetyOpen(false)} />
@@ -3299,12 +3305,14 @@ function ReportSheet({
   close: () => void;
   onStatus: (v: string) => void;
   sampleOnOpen?: boolean;
-  onDemoCase?: (item: DemoCase) => void;
+  /** Saves the new sample case; returns false if it could not be saved. */
+  onDemoCase?: (item: DemoCase) => boolean;
 }) {
-  const [sample, setSample] = useState(false);
+  const startWithSample = presentation && sampleOnOpen;
+  const [sample, setSample] = useState(startWithSample);
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("sighting");
-  const [observedAt, setObservedAt] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0,16));
+  const [observedAt, setObservedAt] = useState(() => startWithSample ? sampleObservedAtInput() : new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0,16));
   const speech = useRef<{ stop: () => void } | null>(null);
   useEffect(() => () => { speech.current?.stop(); }, []);
   const [severity, setSeverity] = useState<Severity>("medium");
@@ -3345,18 +3353,12 @@ function ReportSheet({
   }
   // Fictional sample only. The observation time is set when the scenario loads so the
   // seven-day validation passes on any day.
+  /** Switches the form to the fictional sample incident (presentation mode only). */
   function loadSample() {
     speech.current?.stop();
     setSample(true);
-    setCategory(SAMPLE_INCIDENT.category);
-    setDescription(SAMPLE_INCIDENT.description);
-    setSeverity("high");
-    setObservedAt(new Date(Date.now() - 10 * 60_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
+    setObservedAt(sampleObservedAtInput());
   }
-  useEffect(() => {
-    if (presentation && sampleOnOpen) loadSample();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   function dictate() {
     const SpeechRecognition =
       (
@@ -3392,11 +3394,7 @@ function ReportSheet({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (presentation && sample) {
-      try {
-        const item = saveDemoCase(createDemoCase(new Date(observedAt).toISOString()));
-        close();
-        onDemoCase?.(item);
-      } catch { onStatus("Browser storage is unavailable. The demo case could not be saved."); }
+      if (onDemoCase?.(createDemoCase(new Date(observedAt)))) close();
       return;
     }
     if (!photo)

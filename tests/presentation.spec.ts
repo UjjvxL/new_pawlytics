@@ -112,9 +112,9 @@ test("sample incident becomes one simulated case shared by the citizen receipt a
   await expect(receipt.getByTestId("demo-case-status")).toHaveText("Needs officer review");
   await expect(receipt.getByText("Chasing / aggression")).toBeVisible();
   await expect(receipt.getByText("Simulated case · no dispatch")).toBeVisible();
-  const stored = await page.evaluate(() => sessionStorage.getItem("pawlytics:demo-case:v1") || "");
+  const stored = await page.evaluate(() => sessionStorage.getItem("pawlytics:demo-case:v2") || "");
   expect(stored).toContain(id);
-  expect(stored).not.toMatch(/data:|base64|blob:/);
+  expect(stored).not.toMatch(/data:|base64|blob:|Two dogs|school gate/);
 
   await receipt.getByRole("link", { name: "Open officer view" }).click();
   await expect(page).toHaveURL(/\/demo\/authority$/);
@@ -140,6 +140,10 @@ test("sample incident becomes one simulated case shared by the citizen receipt a
   await expect(receipt.locator(".demo-case-id")).toHaveText(id);
   await expect(receipt.getByTestId("demo-case-status")).toHaveText(inspected);
   await expect(receipt.getByText("Ward 14 rapid response team", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(receipt).toHaveCount(0);
+  await page.getByRole("button", { name: new RegExp(`^Case ${id} `) }).click();
+  await expect(receipt.locator(".demo-case-id")).toHaveText(id);
 
   const draft = JSON.stringify({ mode: "presentation-only" });
   await page.evaluate((value) => sessionStorage.setItem("pawlytics:presentation-report", value), draft);
@@ -148,7 +152,7 @@ test("sample incident becomes one simulated case shared by the citizen receipt a
   await expect(page.getByRole("button", { name: "Try sample incident" })).toBeVisible();
   expect(
     await page.evaluate(() => [
-      sessionStorage.getItem("pawlytics:demo-case:v1"),
+      sessionStorage.getItem("pawlytics:demo-case:v2"),
       sessionStorage.getItem("pawlytics:presentation-report"),
     ]),
   ).toEqual([null, draft]);
@@ -172,6 +176,41 @@ test("a resident can answer an officer's evidence request before assignment", as
   await page.getByRole("link", { name: "Open officer view" }).click();
   await expect(card.getByText("East gate, beside the bus stop.")).toBeVisible();
   await expect(card.getByRole("button", { name: "Assign team" })).toBeEnabled();
+});
+
+test("a tampered demo-case record is ignored instead of displayed", async ({ page }) => {
+  await page.addInitScript(() => {
+    const at = new Date().toISOString();
+    sessionStorage.setItem(
+      "pawlytics:demo-case:v2",
+      JSON.stringify({
+        version: 2,
+        id: "PAW-DEMO-0001",
+        category: "aggression",
+        observedAt: at,
+        createdAt: at,
+        status: "assigned",
+        team: "<img src=x onerror=alert(1)>",
+        officerRole: "Sample ward officer",
+        history: [
+          { type: "submitted", at },
+          { type: "assigned", at },
+        ],
+      }),
+    );
+  });
+  let dialogs = 0;
+  page.on("dialog", (dialog) => {
+    dialogs++;
+    void dialog.dismiss();
+  });
+  await page.goto("/demo?receipt=1");
+  await expect(page.locator(".demo-case-chip").first()).toHaveText("Try sample incident");
+  await expect(page.getByRole("dialog", { name: "Case receipt" })).toHaveCount(0);
+  await page.goto("/demo/authority");
+  await expect(page.getByRole("heading", { name: "No citizen case in this tab yet" })).toBeVisible();
+  await expect(page.getByText("PAW-DEMO-0001")).toHaveCount(0);
+  expect(dialogs).toBe(0);
 });
 
 test("sample route comparison works with external maps unavailable", async ({ page }) => {

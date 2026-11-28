@@ -6,7 +6,8 @@ import {
 } from "lucide-react";
 import { exportAuthorityPdf } from "./exportPdf";
 import PawLogo from "./PawLogo";
-import DemoCaseCard from "./DemoCaseCard";
+import DemoCaseCard from "./demo-case/DemoCaseCard";
+import { DEMO_ROUTES } from "./demo-case/model";
 import { DEMO_CARE_NETWORK, DEMO_DISTRICTS, DEMO_INCIDENTS, DEMO_TEAMS, DEMO_WEEKS } from "./demoAuthorityData";
 
 type DemoTab = "command" | "districts" | "incidents" | "abc" | "network" | "wards";
@@ -71,7 +72,7 @@ function Kpis() {
 }
 
 function CommandCenter({ openIncident, dispatches }: { openIncident: (incident: (typeof DEMO_INCIDENTS)[number]) => void; dispatches: string[] }) {
-  return <>{window.location.pathname.startsWith("/demo/authority") && <DemoCaseCard />}<Kpis /><div className="da-command-grid">
+  return <>{window.location.pathname.startsWith(DEMO_ROUTES.authority) && <DemoCaseCard />}<Kpis /><div className="da-command-grid">
     <section className="da-card da-risk-map"><div className="da-card-title"><div><h2>Sample NCR risk intelligence</h2><p>Illustrative ward signals · open the citizen map for the interactive view</p></div><span><Radio size={14} /> Sample</span></div><div className="da-map-canvas"><div className="da-road r1"/><div className="da-road r2"/><div className="da-road r3"/><i className="heat h1"/><i className="heat h2"/><i className="heat h3"/><i className="heat h4"/><div className="map-label l1">NOIDA</div><div className="map-label l2">GREATER NOIDA</div><div className="map-label l3">DELHI</div><div className="da-map-stat"><strong>96</strong><span>active hotspots</span></div></div><div className="da-map-legend"><span><i className="critical"/>Critical</span><span><i className="high"/>High</span><span><i className="managed"/>Managed</span><a href="/demo">Open operational map <ChevronRight size={14}/></a></div></section>
     <section className="da-card"><div className="da-card-title"><div><h2>Priority response queue</h2><p>Ranked by injury risk, confidence and vulnerability</p></div><b>5 samples</b></div><div className="da-incident-list">{DEMO_INCIDENTS.slice(0,4).map((incident) => <button key={incident.id} onClick={() => openIncident(incident)}><img src={incident.image}/><div><strong>{incident.type}</strong><span><MapPin size={11}/>{incident.area}</span><small>{incident.age} · AI {incident.confidence}%</small></div><em className={incident.severity}>{dispatches.includes(incident.id) ? "SIMULATED" : incident.severity}</em></button>)}</div></section>
     <section className="da-card da-trend"><div className="da-card-title"><div><h2>Verified reports</h2><p>12-week citizen signal volume</p></div><strong>+18.6%</strong></div><div className="da-bars">{DEMO_WEEKS.map((value,index)=><i key={index} style={{height:`${value}%`}}><small>{index % 3 === 0 ? `W${index+1}` : ""}</small></i>)}</div></section>
