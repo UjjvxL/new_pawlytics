@@ -17,6 +17,18 @@
 
 > Demo pages use clearly labelled sample data. They do not create public alerts or contact emergency services.
 
+## Demo for judges (about 60 seconds)
+
+One fictional report travels from a resident to an officer and back, in a single browser tab:
+
+1. Open the [NCR demo](https://pawlytics-84071.web.app/demo) and tap **Try sample incident**, then **Submit sample incident**. The receipt shows an ID such as `PAW-DEMO-0042` and the status "Needs officer review".
+2. Tap **Open officer view**. The same case appears above the sample queue, with a labelled, simulated evidence summary.
+3. Optional: tap **Request more evidence**, open **Resident view · View receipt**, and tap **Send sample reply**. The officer sees the resident's answer.
+4. Choose a sample ward team, tap **Assign team**, then **Record site inspection**.
+5. Tap **Resident view · View receipt**. The same ID now shows "Site inspected · sanitation follow-up assigned", and it survives a page refresh. **Reset demo** starts again.
+
+**Real versus simulated:** the clicks, state changes and storage are real browser behaviour. The incident, evidence summary, people and municipal actions are fictional. Nothing is uploaded, dispatched or sent to a server. The case lives in this tab's `sessionStorage`, and both screens label it "Simulated case · no dispatch". No sign-in, GPS, camera or microphone permission is needed; if the browser asks for location, either answer works.
+
 ## Features
 
 ### Landing page
@@ -50,6 +62,13 @@
 - Firestore and Storage rules enforce ownership and organization boundaries and prevent direct client creation or approval of protected safety records.
 - Risk scores and route suggestions are decision support only. Pawlytics does not guarantee a route is safe and does not dispatch emergency services.
 
+### Web app security
+
+- **Response headers** (set in `firebase.json`): every response sends `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that limits camera, microphone, location and fullscreen to the site itself. App pages also send `X-Frame-Options: SAMEORIGIN` and `Content-Security-Policy: frame-ancestors 'self'` against clickjacking. Firebase's reserved `/__/` URLs are left out because Firebase Auth embeds them during sign-in. Firebase Hosting enforces HTTPS with HSTS.
+- **Demo case data** (`src/demo-case/`): the stored record holds only an ID, status codes and timestamps. Stored values are size-capped, strictly validated and rebuilt from known fields before use, and every sentence on screen comes from code constants, so an edited record is ignored rather than displayed. Status changes follow an explicit transition table enforced in the model.
+- **Failure handling:** if the Maps key, quota or billing fails, the map code stops drawing on Google Maps and the OpenStreetMap fallback stays usable. An app-level error boundary shows a reload screen instead of a blank page.
+- **Supply chain:** GitHub Actions are pinned to commit SHAs, and Dependabot opens weekly update pull requests for the app, Cloud Functions and Actions. Each one runs the full checks before anything can deploy.
+
 ### Authority tools
 
 - Public presentation dashboard at `/authority` with labelled sample data and real PDF export.
@@ -66,6 +85,8 @@
 | `/app` | Live citizen map and reporting (installed copies open here) | Public map; sign-in required for account actions |
 | `/demo` | NCR sample map, reports, care discovery, and route demo | Public; sample data |
 | `/demo?report=1` | Local-only sample report draft | Public; does not upload evidence |
+| `/demo?report=sample` | Report form with the fictional sample incident loaded | Public; creates a simulated case in this tab only |
+| `/demo?receipt=1` | Reopens this tab's simulated case receipt | Public; reads this tab's `sessionStorage` |
 | `/demo?cctv=1` | Opens the CCTV detection concept directly | Public; prerecorded footage |
 | `/demo/watch` | Walking and emergency-guidance presentation | Public; simulated actions are labelled |
 | `/demo/watch/map` | Interactive map for the watch-sized companion | Public |
@@ -80,7 +101,7 @@
 - **Backend:** Firebase Authentication, Cloud Firestore, Cloud Storage, Cloud Functions (Node.js 22), Firebase security rules, and Google Gemini/Vertex-compatible verification.
 - **Region:** Cloud Functions, Firestore, and Storage are configured for `asia-south1` (Mumbai).
 - **Hosting:** Firebase Hosting project `pawlytics-84071`.
-- **Tests:** ESLint, Functions unit tests, Firestore/Storage rules tests, callable integration tests against isolated emulators, and Playwright desktop/phone browser tests.
+- **Tests:** ESLint, Functions unit tests, Firestore/Storage rules tests, callable integration tests against isolated emulators, unit tests for the demo-case model, and Playwright desktop/phone browser tests.
 
 ## Local development
 
@@ -156,7 +177,7 @@ npm run build
 npm test
 ```
 
-`npm test` includes lint, Functions unit tests, Firestore/Storage rules tests, callable integration tests, and Playwright browser tests. Emulator tests use the isolated `demo-pawlytics` project; they do not send SMS or use production data. Phone-sized browser tests emulate Chrome viewports and are not physical-device or Safari certification. Speech tests stub the browser API; actual microphone recognition depends on browser and operating-system support.
+`npm test` includes lint, Functions unit tests, Firestore/Storage rules tests, callable integration tests, and Playwright browser tests. Emulator tests use the isolated `demo-pawlytics` project; they do not send SMS or use production data. Phone-sized browser tests emulate Chrome viewports and are not physical-device or Safari certification. Speech tests stub the browser API; actual microphone recognition depends on browser and operating-system support. On CI, Playwright retries a failed test once so a single flaky live-data check (Google Places or Maps) cannot block a deploy; local runs never retry.
 
 Optional live smoke tests create isolated test reports and remove their documents and images. Use only a designated test account and review the scripts before running:
 
@@ -193,4 +214,5 @@ For animal-care operations, ABC records document workflow stages; they do not pe
 
 - Feature parity, map fallback, watch companion, and protected authority MFA: [PR #1](https://github.com/UjjvxL/new_pawlytics/pull/1)
 - Public authority presentation, protected operations tracking, PDF export, and safety improvements: [PR #2](https://github.com/UjjvxL/new_pawlytics/pull/2)
+- Landing page, resident-to-officer demo case, its hardening, hosting security headers and Maps-failure safety: [commits on `main`](https://github.com/UjjvxL/new_pawlytics/commits/main)
 - Current production deployment: [pawlytics-84071.web.app](https://pawlytics-84071.web.app/)
