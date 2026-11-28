@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("citizen map renders its primary controls without overflow", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/app");
 
   await expect(page.getByLabel("Pawlytics")).toBeVisible();
   await expect(page.getByRole("button", { name: "Where to?" })).toBeVisible();
@@ -145,7 +145,7 @@ test("demo CCTV concept is clearly simulated and opens above fullscreen", async 
   await dialog.getByRole("button", { name: "Close CCTV demo" }).click();
   await expect(dialog).toHaveCount(0);
 
-  await page.goto("/");
+  await page.goto("/app");
   await expect(page.getByRole("button", { name: "Open CCTV dog detection demo" })).toHaveCount(0);
 });
 
@@ -282,7 +282,7 @@ test("Google map tiles and destination suggestions are operational", async ({
     testInfo.project.name !== "desktop-chrome",
     "one live API check is sufficient",
   );
-  await page.goto("/");
+  await page.goto("/app");
   const secureContext = await page.evaluate(() => window.isSecureContext);
   if (!secureContext) {
     await page.goto("/test");
@@ -329,7 +329,7 @@ test("authority URL renders its own authentication surface", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Return to citizen map" }),
-  ).toHaveAttribute("href", "/");
+  ).toHaveAttribute("href", "/app");
 });
 
 test("NCR authority demo connects command, district, incident, ABC and care operations", async ({ page }, testInfo) => {
@@ -392,7 +392,7 @@ test("watch demo fits watch size and calculates and clears a walking route", asy
 test("legacy service workers are removed and repeated reloads remain usable", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/app");
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await page.reload();
     await expect(page.getByRole("button", { name: "Where to?" })).toBeVisible();
@@ -414,7 +414,7 @@ test("map header and bottom controls stay aligned at phone widths", async ({
     testInfo.project.name === "desktop-chrome",
     "phone-layout assertion",
   );
-  await page.goto("/");
+  await page.goto("/app");
 
   const layout = await page.evaluate(() => {
     const rect = (selector: string) => {

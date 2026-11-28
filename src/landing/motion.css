@@ -1,0 +1,800 @@
+/* Motion system for the landing page. Content is fully visible without JS and with
+   reduced motion: hidden start states only apply under html.lp-motion. */
+
+/* ---------- Smooth scrolling (Lenis) ---------- */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ---------- Reveals ---------- */
+html.lp-motion .lp [data-reveal]:where(:not([data-reveal="split"], [data-reveal="line"])) {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0);
+  transition:
+    opacity 0.9s var(--ease-out),
+    transform 1.2s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+html.lp-motion .lp [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+html.lp-motion .lp-hero__cue {
+  animation: lp-fade 1s var(--ease-out) 1.8s both;
+}
+.lp-split__w {
+  display: inline-block;
+  overflow: hidden;
+  margin-bottom: -0.2em;
+  padding-bottom: 0.2em;
+  vertical-align: top;
+}
+.lp-split__w > span {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+html.lp-motion .lp [data-reveal="split"] .lp-split__w > span {
+  transform: translate3d(0, 112%, 0) rotate(5deg);
+  transition: transform 1.15s var(--ease-out);
+  transition-delay: calc(var(--d, 0ms) + var(--i, 0) * 65ms);
+}
+html.lp-motion .lp [data-reveal="split"].is-in .lp-split__w > span {
+  transform: none;
+}
+
+/* ---------- The 3D stage: a world pinned behind the hero and the story ---------- */
+.lp-stage {
+  position: relative;
+}
+.lp-world {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100svh;
+  margin-bottom: -100svh;
+  overflow: hidden;
+}
+/* Keeps the text column readable over the model. */
+.lp-world::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--paper) 0%, rgb(237 241 239 / 94%) 26%, rgb(237 241 239 / 55%) 40%, rgb(237 241 239 / 0%) 56%);
+  content: "";
+  pointer-events: none;
+}
+.lp-world__poster,
+.lp-world__scene {
+  position: absolute;
+  inset: 0;
+}
+.lp-world__poster {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 104px max(var(--gutter), calc(50% - var(--max) / 2 + var(--gutter))) 72px;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease-out);
+}
+.lp-world__poster .lp-hero__figure {
+  width: min(50vw, 680px);
+}
+.lp-stage:is([data-world="loading"], [data-world="ready"]) .lp-world__poster {
+  opacity: 0;
+}
+.lp-world__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-out);
+}
+.lp-stage[data-world="ready"] .lp-world__canvas {
+  opacity: 1;
+}
+.lp-stage:not([data-world="ready"]) .lp-world__labels,
+.lp-stage:not([data-world="ready"]) .lp-rail {
+  display: none;
+}
+.lp-world__labels {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.lp-world__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 9px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 95%);
+  box-shadow: 0 10px 24px -14px rgb(11 59 53 / 55%), 0 1px 2px rgb(23 34 31 / 10%);
+  color: var(--ink);
+  font: 600 0.8125rem/1.2 var(--font-body);
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% calc(-100% - 10px);
+  will-change: transform, opacity;
+}
+.lp-world__label i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.lp-world__label[data-tone="teal"] i {
+  background: var(--teal);
+}
+.lp-world__label[data-tone="amber"] i {
+  background: var(--amber);
+}
+.lp-world__label[data-tone="ink"] i {
+  background: var(--ink);
+}
+.lp-world__tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  max-width: 240px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.lp-world__tooltip[data-visible="true"] {
+  opacity: 1;
+}
+.lp-world__tooltip strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.lp-world__tooltip strong::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  content: "";
+}
+.lp-world__tooltip[data-tone="red"] strong::before {
+  background: #e35d55;
+}
+.lp-world__tooltip span {
+  color: #c4d3cd;
+}
+
+/* Story progress rail */
+.lp-rail {
+  position: absolute;
+  right: max(var(--gutter), calc(50% - var(--max) / 2 + var(--gutter)));
+  bottom: 30px;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 20px;
+  padding: 12px 18px;
+  border: 1px solid rgb(23 34 31 / 6%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 88%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 40px -26px rgb(11 59 53 / 55%);
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.6s var(--ease-out);
+}
+.lp-rail[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.lp-rail__track {
+  position: relative;
+  grid-area: 1 / 1;
+  height: 2px;
+  margin-inline: 14px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+.lp-rail__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--teal);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.lp-rail ol {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  grid-area: 1 / 1;
+  gap: 30px;
+}
+.lp-rail a {
+  position: relative;
+  display: block;
+  color: var(--muted);
+  text-decoration: none;
+}
+.lp-rail__dot {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  font: 700 0.9375rem/1 var(--font-display);
+  font-stretch: 85%;
+  transition:
+    background-color 0.35s,
+    border-color 0.35s,
+    color 0.35s,
+    transform 0.45s var(--ease-out);
+}
+.lp-rail a:hover .lp-rail__dot {
+  transform: scale(1.12);
+}
+.lp-rail a[data-state="done"] .lp-rail__dot {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.lp-rail a[data-state="current"] .lp-rail__dot {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: #fff;
+}
+.lp-rail__label {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% 4px;
+  transition:
+    opacity 0.3s,
+    translate 0.4s var(--ease-out);
+  pointer-events: none;
+}
+.lp-rail a[data-state="current"] .lp-rail__label,
+.lp-rail a:hover .lp-rail__label {
+  opacity: 1;
+  translate: -50% 0;
+}
+.lp-rail__count {
+  grid-area: 1 / 2;
+  white-space: nowrap;
+  color: var(--muted);
+  font: 700 1.0625rem/1 var(--font-display);
+  font-stretch: 85%;
+  font-variant-numeric: tabular-nums;
+}
+.lp-rail__current {
+  color: var(--ink);
+}
+
+/* ---------- Story chapters over the world ---------- */
+.lp-story {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.lp-story__intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  min-height: 72svh;
+  padding-block: 80px;
+}
+.lp-story__intro > * {
+  max-width: 540px;
+  pointer-events: auto;
+}
+.lp-chapter {
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: 12svh;
+}
+.lp-chapter__panel {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 470px);
+  padding: 26px;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 80%);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 34px 70px -44px rgb(11 59 53 / 55%), 0 1px 2px rgb(23 34 31 / 6%);
+  pointer-events: auto;
+  transition:
+    opacity 0.7s var(--ease-out),
+    transform 0.9s var(--ease-out);
+}
+html.lp-motion .lp-chapter:not([data-active]) .lp-chapter__panel {
+  opacity: 0.32;
+  transform: translate3d(0, 26px, 0) scale(0.97);
+}
+.lp-chapter__count {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--teal);
+  font-family: var(--font-display);
+  font-size: 3.75rem;
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 0.85;
+}
+.lp-chapter__count span {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-stretch: 100%;
+  font-weight: 600;
+}
+.lp-chapter__title {
+  font-size: clamp(1.75rem, 1.3rem + 1.2vw, 2.25rem);
+  line-height: 1;
+}
+.lp-chapter__text {
+  color: var(--ink-2);
+}
+.lp-chapter__visual {
+  margin-top: 6px;
+}
+.lp-chapter__visual .lp-checks li {
+  transition:
+    opacity 0.5s var(--ease-out),
+    transform 0.6s var(--ease-out);
+  transition-delay: calc(0.15s + var(--i, 0) * 0.12s);
+}
+html.lp-motion .lp-chapter:not([data-active]) .lp-checks li {
+  opacity: 0;
+  transform: translateX(-10px);
+}
+/* With 3D running, the chapter's mini map would repeat what the model shows. */
+.lp-stage[data-world="ready"] .lp-minimap {
+  display: none;
+}
+
+/* ---------- Scroll-linked and reveal-linked details ---------- */
+@supports (animation-timeline: view()) {
+  html.lp-motion .lp-mission__frame img {
+    animation: lp-parallax linear both;
+    animation-timeline: view();
+    animation-range: cover;
+  }
+  html.lp-motion .lp-hood {
+    animation: lp-open linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 65%;
+  }
+  html.lp-motion .lp-stat__value {
+    animation: lp-stretch linear both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 45%;
+  }
+}
+@keyframes lp-parallax {
+  from {
+    transform: translateY(-14%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes lp-open {
+  from {
+    clip-path: inset(7% 4% 0 4% round 56px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+@keyframes lp-stretch {
+  from {
+    font-stretch: 125%;
+    letter-spacing: 0.02em;
+  }
+  to {
+    font-stretch: 75%;
+    letter-spacing: -0.02em;
+  }
+}
+html.lp-motion .lp-pipeline::after {
+  transform: scaleX(0);
+  transition: transform 1.8s var(--ease-in-out) 0.2s;
+}
+html.lp-motion .lp-pipeline:has(li.is-in)::after {
+  transform: scaleX(1);
+}
+html.lp-motion .lp-pipeline li .lp-pipeline__num {
+  transition:
+    box-shadow 0.6s var(--ease-out),
+    background-color 0.6s;
+  transition-delay: calc(0.3s + var(--i, 0) * 0.25s);
+}
+html.lp-motion .lp-pipeline li.is-in .lp-pipeline__num {
+  box-shadow: 0 0 0 7px rgb(92 200 178 / 16%);
+}
+html.lp-motion .lp-commitments li::before {
+  transform: scaleX(0);
+  transition: transform 1s var(--ease-out);
+  transition-delay: calc(0.2s + var(--i, 0) * 0.08s);
+}
+html.lp-motion .lp-commitments li.is-in::before {
+  transform: scaleX(1);
+}
+.lp-demo__media {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 0.7s var(--ease-out),
+    box-shadow 0.5s var(--ease-out);
+}
+.lp-demo[data-tilting] .lp-demo__media {
+  box-shadow: 0 1px 2px rgb(23 34 31 / 6%), 0 40px 70px -36px rgb(23 34 31 / 55%);
+  transition:
+    transform 0.15s linear,
+    box-shadow 0.5s var(--ease-out);
+}
+.lp-demo__media img {
+  transition: transform 0.9s var(--ease-out);
+}
+.lp-demo:hover .lp-demo__media img {
+  transform: scale(1.035);
+}
+.lp-demo__glare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(520px circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / 42%), transparent 46%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+  mix-blend-mode: soft-light;
+}
+.lp-demo[data-tilting] .lp-demo__glare {
+  opacity: 1;
+}
+.lp-offer__col::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(460px circle at var(--sx, 50%) var(--sy, 0%), rgb(19 111 99 / 11%), transparent 62%);
+  content: "";
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.lp-offer__col[data-lit]::before {
+  opacity: 1;
+}
+.lp-form__check circle {
+  stroke: var(--teal-tint);
+}
+html.lp-motion .lp-form__check circle,
+html.lp-motion .lp-form__check path {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: lp-stroke 0.9s var(--ease-out) forwards;
+}
+html.lp-motion .lp-form__check path {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation-delay: 0.35s;
+}
+@keyframes lp-stroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- The 2D poster map's own load sequence ---------- */
+.hm-streets,
+.lp-hero__place {
+  animation: lp-fade 0.5s ease-out both;
+}
+.lp-hero__place {
+  animation-delay: 0.3s;
+}
+.hm-start {
+  animation: lp-fade 0.3s ease-out 0.35s both;
+}
+.hm-pin {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: lp-drop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.hm-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lp-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both;
+}
+.hm-ring--risk {
+  animation-delay: 0.7s;
+}
+.hm-direct-reveal {
+  stroke-dasharray: 1;
+  animation: lp-draw 0.6s ease-in-out 1.25s both;
+}
+.hm-route {
+  stroke-dasharray: 1;
+  animation: lp-draw 0.95s cubic-bezier(0.65, 0, 0.35, 1) 1.8s both;
+}
+.hm-end {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lp-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) 2.7s both;
+}
+.lp-hero__legend {
+  animation: lp-rise 0.45s ease-out 2.85s both;
+}
+.lp-hero__figure[data-wait] *,
+.lp-hero__figure[data-wait] {
+  animation-play-state: paused;
+}
+@keyframes lp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lp-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes lp-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes lp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lp-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---------- Custom cursor ---------- */
+html.lp-cursor-on,
+html.lp-cursor-on * {
+  cursor: none !important;
+}
+html.lp-cursor-on :is(input, textarea, select) {
+  cursor: auto !important;
+}
+.lp-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+html:not(.lp-cursor-on) .lp-cursor {
+  display: none;
+}
+.lp-cursor[data-visible="true"] {
+  opacity: 1;
+}
+.lp-cursor__trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lp-cursor__ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1.5px solid rgb(23 34 31 / 55%);
+  border-radius: 999px;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    opacity 0.25s,
+    scale 0.25s var(--ease-out);
+  will-change: transform, width, height;
+}
+.lp-cursor__ring span {
+  color: #fff;
+  font: 600 0.75rem/1 var(--font-body);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.lp-cursor__dot {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition:
+    opacity 0.2s,
+    scale 0.25s var(--ease-out);
+}
+.lp-cursor[data-mode="link"] .lp-cursor__ring {
+  border-color: var(--teal);
+  background: rgb(19 111 99 / 10%);
+}
+.lp-cursor[data-mode="link"] .lp-cursor__dot {
+  scale: 0.6;
+}
+.lp-cursor[data-mode="media"] .lp-cursor__ring {
+  border-color: transparent;
+  background: var(--teal);
+}
+.lp-cursor[data-mode="media"] .lp-cursor__ring span,
+.lp-cursor[data-mode="hotspot"] .lp-cursor__ring span {
+  opacity: 1;
+}
+.lp-cursor[data-mode="media"] .lp-cursor__dot {
+  opacity: 0;
+}
+.lp-cursor[data-mode="map"] .lp-cursor__ring {
+  border-style: dashed;
+  border-color: var(--teal);
+}
+.lp-cursor[data-mode="hotspot"] .lp-cursor__ring {
+  border-color: var(--amber);
+  background: rgb(228 155 0 / 16%);
+}
+.lp-cursor[data-mode="hotspot"] .lp-cursor__ring span {
+  color: #6b4500;
+}
+.lp-cursor[data-mode="text"] .lp-cursor__ring,
+.lp-cursor[data-mode="text"] .lp-cursor__dot {
+  opacity: 0;
+}
+.lp-cursor[data-magnet="true"] .lp-cursor__ring {
+  border-color: rgb(19 111 99 / 55%);
+  background: transparent;
+}
+.lp-cursor[data-magnet="true"] .lp-cursor__dot {
+  scale: 0.5;
+}
+.lp-cursor[data-pressed] .lp-cursor__ring {
+  scale: 0.9;
+}
+.lp-cursor[data-theme="dark"] .lp-cursor__ring {
+  border-color: rgb(230 240 236 / 65%);
+}
+.lp-cursor[data-theme="dark"] .lp-cursor__dot {
+  background: var(--on-night);
+}
+.lp-cursor[data-theme="dark"][data-mode="link"] .lp-cursor__ring {
+  border-color: var(--mint);
+  background: rgb(92 200 178 / 14%);
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 899px) {
+  .lp-world::before {
+    background: linear-gradient(180deg, var(--paper) 0%, rgb(237 241 239 / 94%) 46%, rgb(237 241 239 / 0%) 68%);
+    transition: opacity 0.6s var(--ease-out);
+  }
+  .lp-stage[data-story="true"] .lp-world::before {
+    opacity: 0;
+  }
+  /* With the 3D story running, its labels carry each step; the panel stays compact. */
+  .lp-stage[data-world="ready"] .lp-chapter__visual {
+    display: none;
+  }
+  .lp-world__poster {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0 18px;
+  }
+  .lp-world__poster .lp-hero__figure {
+    width: 100%;
+  }
+  .lp-world__poster .lp-hero__map {
+    border-radius: 0;
+  }
+  .lp-world__poster .lp-hero__legend,
+  .lp-world__poster figcaption {
+    padding-inline: var(--gutter);
+  }
+  .lp-story__intro {
+    min-height: 60svh;
+    justify-content: flex-start;
+  }
+  .lp-chapter {
+    align-items: flex-end;
+    padding-block: 46svh 5svh;
+  }
+  .lp-chapter__panel {
+    width: 100%;
+    padding: 20px;
+  }
+  .lp-chapter__count {
+    font-size: 3rem;
+  }
+  .lp-rail {
+    top: 84px;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    padding: 9px 14px;
+    translate: -50% 0;
+  }
+  .lp-rail ol {
+    gap: 22px;
+  }
+  .lp-rail__label {
+    top: calc(100% + 8px);
+    bottom: auto;
+  }
+  .lp-world__label {
+    font-size: 0.75rem;
+  }
+}
+
+/* ---------- Reduced motion: everything lands in its final state ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html.lp-html {
+    scroll-behavior: auto;
+  }
+  .lp *,
+  .lp *::before,
+  .lp *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

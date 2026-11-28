@@ -296,3 +296,55 @@ test("authority review assigns a ward but cannot claim another organization or a
   assert.notEqual(publicRecord.lat, report.lat);
   assert.equal(publicRecord.reporterId, undefined);
 });
+
+test("partner inquiry callable validates input, ignores the honeypot and rate-limits each network", async () => {
+  const inquiry = {
+    name: "  Isolated Test Contact ",
+    email: "Contact@Example.TEST",
+    organization: "Isolated test ward office",
+    role: "municipal",
+    city: "Greater Noida",
+    message: "A walkthrough for two wards, please.",
+  };
+  assert.equal(
+    (await call("submitPartnerInquiry", { ...inquiry, role: "invented" }, null))
+      .error.status,
+    "INVALID_ARGUMENT",
+  );
+  assert.equal(
+    (
+      await call(
+        "submitPartnerInquiry",
+        { ...inquiry, website: "https://spam.example" },
+        null,
+      )
+    ).result.ok,
+    true,
+  );
+  assert.equal((await db.collection("partnerInquiries").get()).size, 0);
+  assert.equal(
+    (await call("submitPartnerInquiry", inquiry, null)).result.ok,
+    true,
+  );
+  const [stored] = (await db.collection("partnerInquiries").get()).docs.map(
+    (snapshot) => snapshot.data(),
+  );
+  assert.equal(stored.name, "Isolated Test Contact");
+  assert.equal(stored.email, "contact@example.test");
+  assert.equal(stored.status, "new");
+  assert.equal(stored.source, "landing");
+  assert.ok(stored.createdAt.toMillis());
+  assert.equal(stored.ip, undefined);
+  assert.equal(stored.ipHash, undefined);
+  // Five accepted requests per network per hour; this suite runs from one IP.
+  for (let accepted = 2; accepted <= 5; accepted++)
+    assert.equal(
+      (await call("submitPartnerInquiry", inquiry, null)).result.ok,
+      true,
+    );
+  assert.equal(
+    (await call("submitPartnerInquiry", inquiry, null)).error.status,
+    "RESOURCE_EXHAUSTED",
+  );
+  assert.equal((await db.collection("partnerInquiries").get()).size, 5);
+});

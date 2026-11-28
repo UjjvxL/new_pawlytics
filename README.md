@@ -4,7 +4,8 @@
 
 ## Quick links
 
-- **Live app:** [pawlytics-84071.web.app](https://pawlytics-84071.web.app/)
+- **Landing page:** [pawlytics-84071.web.app](https://pawlytics-84071.web.app/)
+- **Live app:** [Citizen map](https://pawlytics-84071.web.app/app)
 - **Public authority presentation:** [Command centre](https://pawlytics-84071.web.app/authority)
 - **Citizen and map demo:** [NCR demo](https://pawlytics-84071.web.app/demo)
 - **Watch companion demo:** [Watch home](https://pawlytics-84071.web.app/demo/watch) · [Interactive watch map](https://pawlytics-84071.web.app/demo/watch/map)
@@ -17,6 +18,16 @@
 > Demo pages use clearly labelled sample data. They do not create public alerts or contact emergency services.
 
 ## Features
+
+### Landing page
+
+- Product homepage at `/` for city and animal-care teams, with a clear path for residents to the live map.
+- A WebGL scale model of a ward (three.js, loaded only after the page is on screen) pinned behind the hero and the "How it works" story. Scrolling moves the camera through the four steps: a report drops, the checks run, a hotspot forms, and a ward team drives out. A progress rail jumps between steps.
+- Motion system: smooth scrolling (Lenis), word-by-word headline reveals, scroll-linked transitions, tilting demo cards, and a magnetic custom cursor that leaves paw prints over the map.
+- Fallbacks: without WebGL (or with Data Saver) the animated 2D map stays. Touch screens get no custom cursor. With "reduce motion" turned on, there's no smooth scrolling, reveal or cursor, and the 3D story steps between states instead of moving.
+- Also: the four demos with labelled sample data, how reports are checked, the commitments and limits that build trust, an FAQ, and a "Request a walkthrough" form.
+- Pre-rendered to static HTML at build time, so it appears before JavaScript loads and search engines can read it. It never loads Firebase or Google Maps.
+- The request form calls the `submitPartnerInquiry` Cloud Function, which validates the fields, rate-limits each network to 5 requests an hour, and stores requests in the private `partnerInquiries` collection (readable only by platform admins with 2-step sign-in).
 
 ### Citizen experience
 
@@ -51,9 +62,11 @@
 
 | Route | Purpose | Access |
 | --- | --- | --- |
-| `/` | Live citizen map and reporting | Public map; sign-in required for account actions |
+| `/` | Landing page and walkthrough requests | Public |
+| `/app` | Live citizen map and reporting (installed copies open here) | Public map; sign-in required for account actions |
 | `/demo` | NCR sample map, reports, care discovery, and route demo | Public; sample data |
 | `/demo?report=1` | Local-only sample report draft | Public; does not upload evidence |
+| `/demo?cctv=1` | Opens the CCTV detection concept directly | Public; prerecorded footage |
 | `/demo/watch` | Walking and emergency-guidance presentation | Public; simulated actions are labelled |
 | `/demo/watch/map` | Interactive map for the watch-sized companion | Public |
 | `/authority` | Authority command-centre presentation | Public; sample data |
@@ -119,6 +132,10 @@ npm run dev -- --host 0.0.0.0
 
 Browsers only grant GPS and camera access in secure contexts such as HTTPS or localhost. Plain HTTP on a LAN may not provide those permissions.
 
+The landing page is at `/` and the live map at `/app`. Optionally set `VITE_CONTACT_EMAIL` in `.env.local` to show a public inbox in the landing page footer and offer it when the request form can't reach the server.
+
+`npm run build` runs `scripts/prerender-landing.mjs` after Vite: it renders the landing page into `dist/index.html` and saves the plain app shell as `dist/app.html`, which `firebase.json` serves for every other route. Hashed files under `/assets/` are cached for a year; HTML is never cached.
+
 ### Configure Gemini for deployed functions
 
 Store the Gemini key in Firebase Secret Manager for the selected project. From an authenticated Firebase CLI session, run:
@@ -162,6 +179,7 @@ The GitHub Actions workflow uses Google Cloud Workload Identity Federation (OIDC
 
 ## Operational limits and launch checklist
 
+- Walkthrough requests land in the `partnerInquiries` Firestore collection; nothing emails the team yet. Enable a Firestore TTL policy on `inquiryRateLimits.expiresAt` so expired rate-limit counters are deleted.
 - Reports and public map signals depend on available, verified contributions. Early wards may have sparse data; absence of a hotspot is not evidence of safety.
 - Google Maps, Places, Routes, Gemini, Firebase quotas and billing apply. Configure API restrictions, budgets/alerts, and quota limits in Google Cloud.
 - Before a broad public launch, configure and enforce Firebase App Check, monitor abuse and spend, maintain backups, and complete privacy/legal review.

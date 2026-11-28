@@ -1,0 +1,462 @@
+@import "@fontsource-variable/anek-latin/wdth.css";
+@import "@fontsource-variable/dm-sans/wght.css";
+
+/* Brand layer for the app: the landing page's type, colours and shapes, applied to the
+   map, sheets, sign-in screens and staff workspace. Layout and behaviour stay in
+   styles.css; this file only restyles, so it loads after it. */
+
+:root {
+  --pw-paper: #edf1ef;
+  --pw-surface: #f6f9f7;
+  --pw-ink: #17221f;
+  --pw-ink-2: #33423d;
+  --pw-muted: #5e6e68;
+  --pw-line: #c9d3ce;
+  --pw-line-soft: #dce3df;
+  --pw-teal: #136f63;
+  --pw-teal-hover: #0e5a50;
+  --pw-teal-tint: #dcebe6;
+  --pw-night: #0b3b35;
+  --pw-night-line: #21584f;
+  --pw-mint: #5cc8b2;
+  --pw-red: #b3261e;
+  --pw-display: "Anek Latin Variable", "Arial Narrow", sans-serif;
+  --pw-body: "DM Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pw-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --pw-float: 0 10px 26px -14px rgb(11 59 53 / 42%), 0 1px 2px rgb(23 34 31 / 8%);
+  --pw-raise: 0 1px 2px rgb(23 34 31 / 6%), 0 26px 56px -32px rgb(11 59 53 / 50%);
+
+  font-family: var(--pw-body);
+  color: var(--pw-ink);
+  background: var(--pw-paper);
+}
+html,
+body,
+#root,
+.app-shell {
+  background: var(--pw-paper);
+}
+::selection {
+  background: var(--pw-teal);
+  color: #fff;
+}
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid rgb(19 111 99 / 55%);
+  outline-offset: 2px;
+}
+/* Colour changes ease everywhere; movement only on the app's own buttons (never on map
+   markers, which the map library positions with transforms). */
+:where(button, a) {
+  transition:
+    background-color 0.25s var(--pw-ease),
+    border-color 0.25s var(--pw-ease),
+    color 0.25s var(--pw-ease),
+    box-shadow 0.3s var(--pw-ease);
+}
+:is(.bottom-actions button, .submit-report, .ops-form button) {
+  transition:
+    background-color 0.25s var(--pw-ease),
+    box-shadow 0.3s var(--pw-ease),
+    transform 0.25s var(--pw-ease);
+}
+
+/* ---------- Headings use the landing page's condensed display face ---------- */
+:is(
+    .setup-state h1,
+    .sheet-title h2,
+    .onboarding-sheet h2,
+    .hotspot-card > header h3,
+    .authority-login-card h1,
+    .authority-main h1,
+    .authority-card h2,
+    .da-main > header h1,
+    .da-card h2
+  ) {
+  font-family: var(--pw-display);
+  font-stretch: 80%;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+.setup-state h1 {
+  font-size: 32px;
+  line-height: 1;
+}
+.sheet-title h2 {
+  font-size: 27px;
+  line-height: 1.02;
+}
+.onboarding-sheet h2 {
+  font-size: 32px;
+  line-height: 1;
+}
+.hotspot-card > header h3 {
+  font-size: 23px;
+  line-height: 1.05;
+}
+.authority-main h1,
+.da-main > header h1 {
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.005em;
+}
+.authority-card h2 {
+  font-size: 21px;
+}
+.da-card h2 {
+  font-size: 18px;
+}
+.authority-kpis strong {
+  font-family: var(--pw-display);
+  font-size: 36px;
+  font-stretch: 80%;
+  line-height: 1;
+}
+
+/* ---------- Map chrome: floating controls ---------- */
+.brand-mark {
+  border-radius: 11px;
+}
+.brand,
+.login-button,
+.avatar-button,
+.search-bar,
+.map-actions button {
+  box-shadow: var(--pw-float);
+}
+.topbar > .search-bar {
+  box-shadow: var(--pw-float);
+}
+@media (hover: hover) {
+  .login-button:hover,
+  .map-actions button:hover {
+    background: var(--pw-teal-tint);
+    color: var(--pw-teal-hover);
+  }
+  .search-bar:hover {
+    box-shadow: 0 14px 30px -14px rgb(11 59 53 / 50%), 0 1px 2px rgb(23 34 31 / 8%);
+  }
+}
+.login-button {
+  font-weight: 650;
+}
+.risk-chip {
+  border-color: rgb(19 111 99 / 22%);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: var(--pw-float);
+  font-weight: 600;
+}
+
+/* Action dock */
+.bottom-actions button {
+  border-radius: 18px;
+}
+.bottom-actions button:active {
+  transform: scale(0.97);
+}
+.navigate-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--pw-teal);
+  box-shadow: 0 14px 28px -14px rgb(19 111 99 / 85%);
+}
+/* The landing page's button fill: night teal rises from the bottom edge on hover. */
+.navigate-button::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pw-night);
+  content: "";
+  transform: translateY(101%);
+  transition: transform 0.5s var(--pw-ease);
+}
+@media (hover: hover) {
+  .navigate-button:hover::before {
+    transform: none;
+  }
+}
+.report-button {
+  background: #fdf1d8;
+  color: #8a5a00;
+}
+.safety-button {
+  background: #fbebe9;
+  color: var(--pw-red);
+}
+
+/* ---------- Sheets ---------- */
+.scrim {
+  background: rgb(11 59 53 / 30%);
+}
+.sheet {
+  box-shadow: 0 -22px 60px -28px rgb(11 59 53 / 55%);
+  animation: pw-sheet-in 0.45s var(--pw-ease) both;
+}
+@keyframes pw-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+.sheet-handle {
+  background: var(--pw-line);
+}
+.sheet-title button,
+.card-close {
+  background: var(--pw-paper);
+  color: var(--pw-ink);
+}
+@media (hover: hover) {
+  .sheet-title button:hover,
+  .card-close:hover {
+    background: var(--pw-teal-tint);
+    color: var(--pw-teal-hover);
+  }
+}
+.sheet-title p {
+  color: var(--pw-muted);
+}
+.route-input {
+  border-radius: 16px;
+}
+.route-note,
+.location-confirm {
+  border-radius: 16px;
+  background: #e9f4ef;
+}
+
+/* Form controls match the landing page's request form. */
+:is(
+    .textarea-wrap textarea,
+    .profile-input,
+    .voice-heading select,
+    .report-sheet .field-label select,
+    .report-sheet .field-label input,
+    .mfa-card input,
+    .mfa-card select,
+    .ops-form input,
+    .ops-form select
+  ) {
+  border: 1.5px solid var(--pw-line);
+  border-radius: 12px;
+  background: var(--pw-surface);
+  color: var(--pw-ink);
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    box-shadow 0.3s var(--pw-ease);
+}
+:is(
+    .textarea-wrap textarea,
+    .profile-input,
+    .voice-heading select,
+    .report-sheet .field-label select,
+    .report-sheet .field-label input,
+    .mfa-card input,
+    .mfa-card select,
+    .ops-form input,
+    .ops-form select
+  ):focus {
+  border-color: var(--pw-teal);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(19 111 99 / 16%);
+  outline: none;
+}
+.report-sheet .field-label :is(select, input) {
+  min-height: 48px;
+  padding: 11px 13px;
+}
+
+/* Primary actions inside sheets and the staff workspace. */
+:is(.submit-report, .ops-form button, .authority-operations .card-heading > button) {
+  border-radius: 14px;
+  background: var(--pw-teal);
+  box-shadow: 0 12px 24px -14px rgb(19 111 99 / 80%);
+}
+@media (hover: hover) {
+  :is(.submit-report, .ops-form button, .authority-operations .card-heading > button):hover:not(:disabled) {
+    background: var(--pw-night);
+  }
+}
+:is(.submit-report, .ops-form button):active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Cards on the map and in the workspace */
+:is(.hotspot-card, .care-place-card, .sighting-card) {
+  border-radius: 22px;
+  box-shadow: var(--pw-raise);
+}
+.onboarding-sheet {
+  border-radius: 28px;
+}
+.onboarding-mark {
+  border-radius: 16px;
+  background: var(--pw-teal);
+  box-shadow: 0 14px 26px -14px rgb(19 111 99 / 85%);
+}
+
+/* ---------- Sign-in, 2-step verification and access screens ---------- */
+.authority-login {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--pw-paper);
+}
+/* The landing page's dotted map grid, fading out from the card. */
+.authority-login::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgb(19 111 99 / 26%) 1.2px, transparent 1.4px);
+  background-size: 22px 22px;
+  content: "";
+  -webkit-mask-image: radial-gradient(640px circle at 50% 48%, #000 0%, transparent 70%);
+  mask-image: radial-gradient(640px circle at 50% 48%, #000 0%, transparent 70%);
+}
+.authority-login::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 760px;
+  height: 760px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(92 200 178 / 22%), transparent 62%);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+.authority-login-card {
+  width: min(440px, 100%);
+  gap: 14px;
+  padding: 40px 36px 34px;
+  border: 1px solid rgb(255 255 255 / 80%);
+  border-radius: 28px;
+  background: rgb(255 255 255 / 88%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--pw-raise);
+  animation: pw-card-in 0.6s var(--pw-ease) both;
+}
+@keyframes pw-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+.authority-login-card .brand-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  margin-bottom: 4px;
+  box-shadow: 0 14px 26px -14px rgb(19 111 99 / 85%);
+}
+.authority-login-card > svg {
+  color: var(--pw-teal);
+}
+.authority-login-card h1 {
+  font-size: 38px;
+  line-height: 0.98;
+}
+.authority-login-card p {
+  max-width: 32ch;
+  color: var(--pw-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.authority-login-card button,
+.authority-login-card a {
+  min-height: 52px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+.authority-login-card button:not(.quiet) {
+  background: var(--pw-teal);
+  box-shadow: 0 12px 24px -14px rgb(19 111 99 / 80%);
+}
+.authority-login-card a {
+  border: 1.5px solid var(--pw-line);
+  background: transparent;
+  color: var(--pw-ink);
+}
+@media (hover: hover) {
+  .authority-login-card button:not(.quiet):hover:not(:disabled) {
+    background: var(--pw-night);
+  }
+  .authority-login-card a:hover {
+    border-color: var(--pw-teal);
+    background: var(--pw-teal-tint);
+    color: var(--pw-teal-hover);
+  }
+  .authority-login-card button.quiet:hover {
+    color: var(--pw-ink);
+  }
+}
+.authority-login > p {
+  color: var(--pw-muted);
+}
+.authority-spinner {
+  border-color: var(--pw-teal-tint);
+  border-top-color: var(--pw-teal);
+}
+
+/* ---------- Staff workspace and the command-centre demo ---------- */
+.authority-shell,
+.demo-authority-shell {
+  background: var(--pw-paper);
+}
+.authority-shell > aside,
+.da-sidebar {
+  background: var(--pw-night);
+}
+.authority-brand .brand-mark,
+.da-brand > span {
+  border-radius: 11px;
+  background: var(--pw-mint);
+}
+.authority-brand strong,
+.da-brand strong {
+  font-family: var(--pw-display);
+  font-size: 21px;
+  font-stretch: 85%;
+  font-weight: 700;
+  line-height: 1;
+}
+.authority-shell aside nav button,
+.da-sidebar nav button {
+  border-radius: 12px;
+}
+@media (hover: hover) {
+  .authority-shell aside nav button:hover,
+  .da-sidebar nav button:hover {
+    background: rgb(255 255 255 / 6%);
+    color: #fff;
+  }
+}
+.authority-shell aside nav button.active,
+.da-sidebar nav button.active {
+  background: rgb(92 200 178 / 14%);
+  box-shadow: inset 3px 0 0 var(--pw-mint);
+  color: #fff;
+}
+.authority-kpis article,
+.authority-card {
+  border-color: var(--pw-line-soft);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgb(23 34 31 / 5%), 0 18px 40px -32px rgb(11 59 53 / 45%);
+}
+.da-kpis article,
+.da-card {
+  border-color: var(--pw-line-soft);
+  border-radius: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .authority-login-card {
+    animation: none;
+  }
+  :where(button, a) {
+    transition: none;
+  }
+}

@@ -49,6 +49,8 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.reporterId == request.auth.uid || platformAdmin());
       allow write: if false;
     }
+    match /partnerInquiries/{id} { allow read: if platformAdmin(); allow write: if false; }
+    match /inquiryRateLimits/{id} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }
   }
 }

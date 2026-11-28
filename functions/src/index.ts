@@ -35,6 +35,15 @@ import {
   type Severity,
   type Behavior,
 } from "./report-policy";
+import {
+  INQUIRY_HOURLY_LIMIT,
+  InquiryValidationError,
+  clientIp,
+  inquiryHoneypotFilled,
+  inquiryRateWindow,
+  parsePartnerInquiry,
+  type PartnerInquiry,
+} from "./inquiry-policy";
 
 initializeApp();
 const db = getFirestore();
@@ -2299,5 +2308,50 @@ export const recordAuthorityOperation = onCall(
       });
     });
     return { ok: true, eventId: eventRef.id };
+  },
+);
+
+// Public "Request a walkthrough" form on the landing page. No sign-in: the
+// landing page calls this with a plain fetch so it never loads Firebase.
+export const submitPartnerInquiry = onCall(
+  { region: REGION, enforceAppCheck: false },
+  async (request) => {
+    // Bots that fill the hidden field get the same answer as people, but
+    // nothing is stored and no rate-limit counter is touched.
+    if (inquiryHoneypotFilled(request.data)) return { ok: true };
+    let inquiry: PartnerInquiry;
+    try {
+      inquiry = parsePartnerInquiry(request.data);
+    } catch (error) {
+      if (error instanceof InquiryValidationError)
+        throw new HttpsError("invalid-argument", error.message);
+      throw error;
+    }
+    const rateWindow = inquiryRateWindow(clientIp(request.rawRequest)),
+      limitRef = db.doc(`inquiryRateLimits/${sha(rateWindow.key)}`),
+      inquiryRef = db.collection("partnerInquiries").doc();
+    await db.runTransaction(async (tx) => {
+      const count = Number((await tx.get(limitRef)).data()?.count || 0);
+      if (count >= INQUIRY_HOURLY_LIMIT)
+        throw new HttpsError(
+          "resource-exhausted",
+          "Too many requests from this network. Try again in an hour.",
+        );
+      tx.set(limitRef, {
+        count: count + 1,
+        expiresAt: Timestamp.fromMillis(rateWindow.expiresAtMillis),
+      });
+      tx.create(inquiryRef, {
+        ...inquiry,
+        status: "new",
+        source: "landing",
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    });
+    logger.info("partner-inquiry-received", {
+      inquiryId: inquiryRef.id,
+      role: inquiry.role,
+    });
+    return { ok: true };
   },
 );

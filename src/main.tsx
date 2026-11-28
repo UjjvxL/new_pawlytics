@@ -1,13 +1,38 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import App from "./App";
-import "./styles.css";
+import { StrictMode, Suspense, lazy } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import Landing from "./landing/Landing";
+import { isLandingPath } from "./landing/route";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+const root = document.getElementById("root")!;
+
+if (isLandingPath(window.location)) {
+  // The landing page scrolls and can be zoomed; the map app keeps its fixed viewport.
+  document.documentElement.classList.add("lp-html");
+  document
+    .querySelector('meta[name="viewport"]')
+    ?.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover");
+  const page = (
+    <StrictMode>
+      <Landing />
+    </StrictMode>
+  );
+  // Production serves pre-rendered landing HTML (scripts/prerender-landing.mjs);
+  // the dev server serves an empty shell.
+  if (root.firstElementChild) hydrateRoot(root, page);
+  else createRoot(root).render(page);
+} else {
+  // The map app, demos and staff workspace load as a separate chunk with their own styles,
+  // so landing visitors never download Firebase or Google Maps.
+  document.title = "Pawlytics";
+  const App = lazy(() => import("./App"));
+  createRoot(root).render(
+    <StrictMode>
+      <Suspense fallback={null}>
+        <App />
+      </Suspense>
+    </StrictMode>,
+  );
+}
 
 // Remove legacy caches while the app is under active development. A stale service
 // worker previously served old auth and upload code after successful deployments.

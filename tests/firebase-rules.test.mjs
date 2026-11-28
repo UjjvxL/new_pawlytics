@@ -216,3 +216,46 @@ test('authority operation ledgers stay private and cannot be forged directly by 
   await assertFails(getDoc(doc(environment.authenticatedContext('reviewer').firestore(),path)));
   await assertFails(setDoc(doc(authorized,path),{kind:'arv',quantity:999}));
 });
+
+test("partner inquiries are readable only by verified platform admins and never writable by clients", async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "partnerInquiries/inquiry-one"), {
+      name: "Isolated test contact",
+      status: "new",
+    });
+    await setDoc(doc(context.firestore(), "inquiryRateLimits/limit-one"), {
+      count: 1,
+    });
+  });
+  const anonymous = environment.unauthenticatedContext().firestore();
+  const stranger = environment.authenticatedContext("stranger").firestore();
+  const reviewer = environment
+    .authenticatedContext("reviewer", { firebase: { sign_in_second_factor: "phone" } })
+    .firestore();
+  const unverifiedAdmin = environment
+    .authenticatedContext("admin", { platformAdmin: true })
+    .firestore();
+  const verifiedAdmin = environment
+    .authenticatedContext("admin", {
+      platformAdmin: true,
+      firebase: { sign_in_second_factor: "phone" },
+    })
+    .firestore();
+
+  for (const firestore of [anonymous, stranger, reviewer, unverifiedAdmin]) {
+    await assertFails(getDoc(doc(firestore, "partnerInquiries/inquiry-one")));
+    await assertFails(
+      setDoc(doc(firestore, "partnerInquiries/forged"), { name: "Forged" }),
+    );
+    await assertFails(getDoc(doc(firestore, "inquiryRateLimits/limit-one")));
+  }
+  await assertSucceeds(
+    getDoc(doc(verifiedAdmin, "partnerInquiries/inquiry-one")),
+  );
+  await assertFails(
+    setDoc(doc(verifiedAdmin, "partnerInquiries/forged"), { name: "Forged" }),
+  );
+  await assertFails(
+    setDoc(doc(verifiedAdmin, "inquiryRateLimits/limit-one"), { count: 0 }),
+  );
+});

@@ -73,6 +73,6 @@ export default function AuthorityMfa({ user, enrolled }: { user: User; enrolled:
     <p>{enrolled ? "Sign out and sign in again to verify your enrolled authority factor." : "Administrative access requires an enrolled SMS second factor."}</p>
     {!enrolled && <><label>Phone number<input value={phone} onChange={event => setPhone(event.target.value)} inputMode="tel" autoComplete="tel" aria-label="Authority MFA phone number" /></label><div id="authority-mfa-enroll-recaptcha" />{verificationId && <label>Verification code<input value={code} onChange={event => setCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-label="Authority MFA verification code" /></label>}{verificationId ? <button disabled={busy || !/^\d{6}$/.test(code)} onClick={() => void enroll()}>Verify and enroll</button> : <button disabled={busy || !/^\+\d{8,15}$/.test(phone.replace(/\s/g, ""))} onClick={() => void send()}>Send verification code</button>}</>}
     {notice && <p role="status">{notice}</p>}
-    <button className="quiet" disabled={busy} onClick={() => void signOut(auth)}>Sign out securely</button><a href="/">Return to citizen map</a>
+    <button className="quiet" disabled={busy} onClick={() => void signOut(auth)}>Sign out securely</button><a href="/app">Return to citizen map</a>
   </section></main>;
 }

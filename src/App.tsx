@@ -82,6 +82,8 @@ import {
   NCR_DEMO_STATS,
   NCR_SCALE_DEMO_SIGHTINGS,
 } from "./demoData";
+import "./styles.css";
+import "./app-theme.css";
 
 const INDIA = { lat: 20.5937, lng: 78.9629 };
 const FallbackMap = lazy(() => import("./FallbackMap"));
@@ -378,7 +380,7 @@ export default function App() {
   const [originPlacementMode, setOriginPlacementMode] = useState(false);
   const [safeRouting, setSafeRouting] = useState(true);
   const [demoPanelOpen, setDemoPanelOpen] = useState(false);
-  const [cctvDemoOpen, setCctvDemoOpen] = useState(false);
+  const [cctvDemoOpen, setCctvDemoOpen] = useState(() => window.location.pathname === "/demo" && new URLSearchParams(window.location.search).has("cctv"));
   const [carePlaces, setCarePlaces] = useState<CarePlace[]>([]);
   const [careFilters, setCareFilters] = useState<Set<CareCategory>>(
     () => new Set(CARE_CATEGORIES.map((category) => category.id)),
@@ -1624,7 +1626,7 @@ function AuthorityPortal({
           <button onClick={() => void login()}>
             Sign in with invited account
           </button>
-          <a href="/">Return to citizen map</a>
+          <a href="/app">Return to citizen map</a>
         </div>
       </main>
     );
@@ -1649,7 +1651,7 @@ function AuthorityPortal({
             Your citizen account is active, but it has not been invited to a
             verified organization.
           </p>
-          <a href="/">Return to citizen map</a>
+          <a href="/app">Return to citizen map</a>
           <button className="quiet" onClick={() => signOut(auth)}>
             Sign out
           </button>
@@ -1664,7 +1666,7 @@ function AuthorityPortal({
   return (
     <main className="authority-shell">
       <aside>
-        <a className="authority-brand" href="/">
+        <a className="authority-brand" href="/app">
           <div className="brand-mark" style={{ width: 32, height: 32 }}>
             <PawLogo size={18} color="white" />
           </div>

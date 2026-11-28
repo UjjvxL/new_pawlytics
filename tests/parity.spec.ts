@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("live citizen map exposes the complete animal-care directory", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app");
   const directory = page.getByLabel("Nearby animal care filters");
   await expect(directory).toBeVisible();
   for (const category of ["Emergency vets", "Pet hospitals", "Vet clinics", "Rescue NGOs", "Rabies care"]) {
@@ -12,7 +12,7 @@ test("live citizen map exposes the complete animal-care directory", async ({ pag
 
 test("a blocked Google Maps script keeps the fallback map, care links, and walking handoff usable", async ({ page }) => {
   await page.route(/maps\.googleapis\.com\/maps\/api\/js/, route => route.abort());
-  await page.goto("/");
+  await page.goto("/app");
   await expect(page.getByRole("region", { name: "OpenStreetMap fallback" })).toBeVisible({ timeout: 25_000 });
   const attribution = page.getByRole("link", { name: "OpenStreetMap", exact: true });
   await expect(attribution).toBeVisible();
