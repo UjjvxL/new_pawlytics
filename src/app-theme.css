@@ -631,11 +631,27 @@ body,
   box-sizing: border-box;
   text-decoration: none;
 }
-.demo-case-reset {
-  display: block;
-  width: 100%;
-  min-height: 44px;
+.demo-case-receipt-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
   margin-top: 10px;
+}
+.demo-case-receipt-actions > button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.demo-case-receipt-actions svg {
+  width: 17px;
+  height: 17px;
+}
+.demo-case-share-note {
+  margin: 8px 0 0;
+  color: var(--pw-muted);
+  font-size: 13px;
 }
 .demo-case-card {
   margin-bottom: 11px;
@@ -721,4 +737,305 @@ body,
   margin: 10px 0 0;
   color: var(--pw-red);
   font-size: 12px;
+}
+
+/* After-bite plan in the Safety sheet: vaccine centres and dose reminders. */
+.bite-plan {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.bite-plan h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0 0;
+  color: var(--pw-teal);
+  font-size: 15px;
+}
+.bite-plan h3 svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.bite-plan-note {
+  margin: 0;
+  color: var(--pw-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.vaccine-centres {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vaccine-centres li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--pw-line-soft);
+  border-radius: 14px;
+  background: #fff;
+}
+.vaccine-centres li.nearest {
+  border-color: var(--pw-teal);
+  background: #f1faf6;
+}
+.vaccine-centres li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.vaccine-centres small {
+  color: var(--pw-teal);
+  font-size: 12px;
+  font-weight: 700;
+}
+.vaccine-centres strong {
+  color: var(--pw-ink);
+  font-size: 14px;
+}
+.vaccine-centres span {
+  color: var(--pw-muted);
+  font-size: 12px;
+}
+.vaccine-centres a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--pw-teal);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.vaccine-centres a svg {
+  width: 15px;
+  height: 15px;
+}
+.bite-plan-date {
+  display: grid;
+  gap: 5px;
+  color: var(--pw-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bite-plan-date input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--pw-line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+}
+.dose-schedules {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dose-schedules legend {
+  margin-bottom: 5px;
+  color: var(--pw-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.dose-schedules label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 8px 11px;
+  border: 1px solid var(--pw-line-soft);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.dose-schedules label:has(:checked) {
+  border-color: var(--pw-teal);
+  background: #f1faf6;
+}
+.dose-schedules input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pw-teal);
+}
+.dose-schedules span {
+  display: grid;
+}
+.dose-schedules strong {
+  font-size: 13px;
+}
+.dose-schedules small {
+  color: var(--pw-muted);
+  font-size: 12px;
+}
+.dose-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dose-dates li {
+  display: grid;
+  gap: 1px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--pw-surface);
+  color: var(--pw-ink-2);
+  font-size: 12px;
+}
+.dose-dates b {
+  color: var(--pw-teal);
+  font-size: 12px;
+}
+.bite-plan-calendar {
+  position: static; /* .submit-report is sticky in sheets; this button sits mid-sheet */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+.bite-plan-calendar svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* The resident's simulated case on the illustrated officer map. */
+.demo-case-map {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --pin: var(--pw-red);
+}
+.demo-case-map[data-status="awaiting-details"] {
+  --pin: #a56816;
+}
+.demo-case-map[data-status="assigned"] {
+  --pin: var(--pw-teal);
+}
+.demo-case-map[data-status="inspected"] {
+  --pin: #168064;
+}
+.demo-case-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.demo-case-route line {
+  stroke: var(--pw-teal);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
+  animation: demo-case-route 1.2s linear infinite;
+}
+@keyframes demo-case-route {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+.demo-case-team {
+  position: absolute;
+  left: 90%;
+  top: 84%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #3173b6;
+  box-shadow: 0 2px 6px rgb(16 47 41 / 35%);
+}
+.demo-case-map[data-status="inspected"] .demo-case-team {
+  left: 68%;
+  top: 59%;
+  margin: -20px 0 0 4px;
+}
+.demo-case-pin {
+  position: absolute;
+  left: 68%;
+  top: 59%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.demo-case-pin-dot {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--pin);
+  box-shadow: 0 2px 8px rgb(16 47 41 / 35%);
+}
+.demo-case-map[data-status="needs-review"] .demo-case-pin-dot::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--pin);
+  border-radius: 50%;
+  animation: demo-case-pulse 1.8s ease-out infinite;
+}
+@keyframes demo-case-pulse {
+  from {
+    opacity: 0.8;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.demo-case-pin-label {
+  position: absolute;
+  right: -1px;
+  bottom: 25px;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: min(210px, 60vw);
+  padding: 7px 9px;
+  border-left: 3px solid var(--pin);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--pw-float);
+  color: var(--pw-ink-2);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.demo-case-pin-label strong {
+  color: var(--pw-ink);
+  font-size: 12px;
+}
+.demo-case-pin-label small {
+  color: #8a5a12;
+  font-size: 10px;
+  font-weight: 700;
+}
+.demo-case-pin:focus-visible .demo-case-pin-label {
+  outline: 3px solid var(--pw-mint);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-case-route line,
+  .demo-case-map .demo-case-pin-dot::after {
+    animation: none;
+  }
 }

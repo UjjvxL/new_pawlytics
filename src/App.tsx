@@ -75,6 +75,7 @@ import WatchDemo from "./WatchDemo";
 import CctvDemo from "./CctvDemo";
 import SampleRoutes from "./SampleRoutes";
 import DemoCaseReceipt from "./demo-case/DemoCaseReceipt";
+import BitePlan from "./bite-care/BitePlan";
 import { DEMO_CASE_LABEL, DEMO_ROUTES, SAMPLE_INCIDENT, createDemoCase, sampleObservedAtInput, statusLabel, type DemoCase } from "./demo-case/model";
 import { useDemoCase } from "./demo-case/useDemoCase";
 import AuthorityMfa, { MfaSignIn } from "./AuthorityMfa";
@@ -390,7 +391,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [myReports, setMyReports] = useState<Sighting[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(() => new URLSearchParams(window.location.search).has("bite"));
   const [online, setOnline] = useState(navigator.onLine);
   const [navigation, setNavigation] = useState<NavigationInfo | null>(null);
   const [navigationActive, setNavigationActive] = useState(false);
@@ -1578,7 +1579,7 @@ export default function App() {
         <DemoCaseReceipt item={demoCase} onChange={updateDemoCase} close={closeReceipt} reset={resetDemoCase} />
       )}
       {safetyOpen && (
-        <SafetySheet location={location} close={() => setSafetyOpen(false)} />
+        <SafetySheet location={location} demo={demoMode} close={() => setSafetyOpen(false)} />
       )}
       {selected && (
         <HotspotCard hotspot={selected} close={() => setSelected(null)} />
@@ -4051,9 +4052,11 @@ function ReportsPanel({
 
 function SafetySheet({
   location,
+  demo,
   close,
 }: {
   location: google.maps.LatLngLiteral | null;
+  demo: boolean;
   close: () => void;
 }) {
   const query = location
@@ -4116,6 +4119,7 @@ function SafetySheet({
           Find nearby rabies care in Google Maps
           <ExternalLink size={16} />
         </a>
+        <BitePlan demo={demo} />
         <section className="approach-guide">
           <h3>If a dog approaches</h3>
           <p>

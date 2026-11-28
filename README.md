@@ -22,12 +22,13 @@
 One fictional report travels from a resident to an officer and back, in a single browser tab:
 
 1. Open the [NCR demo](https://pawlytics-84071.web.app/demo) and tap **Try sample incident**, then **Submit sample incident**. The receipt shows an ID such as `PAW-DEMO-0042` and the status "Needs officer review".
-2. Tap **Open officer view**. The same case appears above the sample queue, with a labelled, simulated evidence summary.
+2. Tap **Open officer view**. The same case appears above the sample queue and as a pin on the officer map, with a labelled, simulated evidence summary.
 3. Optional: tap **Request more evidence**, open **Resident view · View receipt**, and tap **Send sample reply**. The officer sees the resident's answer.
-4. Choose a sample ward team, tap **Assign team**, then **Record site inspection**.
-5. Tap **Resident view · View receipt**. The same ID now shows "Site inspected · sanitation follow-up assigned", and it survives a page refresh. **Reset demo** starts again.
+4. Choose a sample ward team, tap **Assign team**, then **Record site inspection**. The map shows the team's simulated route and arrival time.
+5. Tap **Resident view · View receipt**. The same ID now shows "Site inspected · sanitation follow-up assigned", and it survives a page refresh. **Share case** opens the phone's share sheet; **Reset demo** starts again.
+6. Bite help: tap **Safety** on the map (or open [`/demo?bite=1`](https://pawlytics-84071.web.app/demo?bite=1)). It shows first aid, the nearest vaccine centre with stock and Google Maps directions, and a calendar file with a reminder for every vaccine dose.
 
-**Real versus simulated:** the clicks, state changes and storage are real browser behaviour. The incident, evidence summary, people and municipal actions are fictional. Nothing is uploaded, dispatched or sent to a server. The case lives in this tab's `sessionStorage`, and both screens label it "Simulated case · no dispatch". No sign-in, GPS, camera or microphone permission is needed; if the browser asks for location, either answer works.
+**Real versus simulated:** the clicks, state changes, storage, sharing and calendar file are real browser behaviour. The incident, evidence summary, people, municipal actions, team arrival times and vaccine stock are fictional. Nothing is uploaded, dispatched or sent to a server. The case lives in this tab's `sessionStorage`, and both screens label it "Simulated case · no dispatch". No sign-in, GPS, camera or microphone permission is needed; if the browser asks for location, either answer works.
 
 ## Features
 
@@ -51,6 +52,7 @@ One fictional report travels from a resident to an officer and back, in a single
 - Compare walking routes using active, time-decayed reports; review route-risk explanations and hand off a selected route to Google Maps.
 - Find emergency vets, hospitals, vet clinics, rescue NGOs, and rabies-care locations. If Google Maps is unavailable or quota-limited, the app provides an OpenStreetMap view and external search/directions links.
 - Read bite first-aid guidance and use location-aware links to find nearby care.
+- After a bite: see rabies-vaccine centres with free Google Maps directions (sample stock in the demo), pick the dose schedule on the vaccination card, and download a calendar file with a reminder for every dose. Everything runs in the browser, with no account or paid service.
 - View profile, contribution history, incentives, privacy controls, and report-verification status.
 
 ### Verification, privacy, and safety
@@ -87,6 +89,7 @@ One fictional report travels from a resident to an officer and back, in a single
 | `/demo?report=1` | Local-only sample report draft | Public; does not upload evidence |
 | `/demo?report=sample` | Report form with the fictional sample incident loaded | Public; creates a simulated case in this tab only |
 | `/demo?receipt=1` | Reopens this tab's simulated case receipt | Public; reads this tab's `sessionStorage` |
+| `/demo?bite=1` | Opens bite help: first aid, vaccine centres and dose reminders | Public; sample vaccine stock |
 | `/demo?cctv=1` | Opens the CCTV detection concept directly | Public; prerecorded footage |
 | `/demo/watch` | Walking and emergency-guidance presentation | Public; simulated actions are labelled |
 | `/demo/watch/map` | Interactive map for the watch-sized companion | Public |

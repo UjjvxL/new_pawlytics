@@ -233,6 +233,104 @@ test("sample route comparison works with external maps unavailable", async ({ pa
   await expect(dialog).toHaveCount(0);
 });
 
+test("after a bite, the demo shows the nearest vaccine centre and downloads dose reminders", async ({ page }) => {
+  await page.goto("/demo?bite=1");
+  const plan = page.locator(".bite-plan");
+  await expect(plan.getByText("Sample centres and vaccine stock for the demo.")).toBeVisible();
+  const nearest = plan.locator(".vaccine-centres li").first();
+  await expect(nearest).toContainText("Nearest open centre with vaccine");
+  await expect(nearest).toContainText("Sharda Hospital ARV Centre");
+  await expect(nearest).toContainText("14 doses in stock");
+  await expect(
+    nearest.getByRole("link", { name: "Directions to Sharda Hospital ARV Centre in Google Maps" }),
+  ).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=Sharda%20Hospital%20ARV%20Centre%2C%20Greater%20Noida");
+
+  await plan.getByLabel("First dose").fill("2026-11-29");
+  await plan.getByRole("radio", { name: /Injection in the skin/ }).check();
+  await expect(plan.locator(".dose-dates li")).toHaveCount(4);
+  const download = page.waitForEvent("download");
+  await plan.getByRole("button", { name: "Add dose reminders to calendar" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("rabies-vaccine-reminders.ics");
+  const ics = await readFile((await file.path())!, "utf8");
+  expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(4);
+  expect(ics).toContain("DTSTART:20261129T090000");
+  expect(ics).toContain("DTSTART:20261227T090000");
+  await expect(plan.getByText(/Open it to add 4 reminders/)).toBeVisible();
+});
+
+test("the live app's bite plan shows no sample vaccine stock", async ({ page }) => {
+  await page.goto("/app?bite=1");
+  const plan = page.locator(".bite-plan");
+  await expect(plan.getByText(/Vaccine stock changes daily/)).toBeVisible();
+  await expect(plan.locator(".vaccine-centres")).toHaveCount(0);
+  await expect(plan.getByRole("button", { name: "Add dose reminders to calendar" })).toBeEnabled();
+});
+
+test("the receipt shares the case, or copies it where sharing is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    const record = window as unknown as { shared: unknown[]; copied: string[] };
+    record.shared = [];
+    record.copied = [];
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async (data: unknown) => {
+        record.shared.push(data);
+      },
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          record.copied.push(text);
+        },
+      },
+    });
+  });
+  await page.goto("/demo?report=sample");
+  await page.getByRole("button", { name: "Submit sample incident" }).click();
+  const receipt = page.getByRole("dialog", { name: "Case receipt" });
+  const id = (await receipt.locator(".demo-case-id").textContent()) ?? "";
+
+  await receipt.getByRole("button", { name: "Share case" }).click();
+  const shared = () =>
+    page.evaluate(() => (window as unknown as { shared: Array<{ title: string; text: string; url: string }> }).shared);
+  await expect.poll(async () => (await shared()).length).toBe(1);
+  const [payload] = await shared();
+  expect(payload.title).toBe(`Pawlytics case ${id}`);
+  expect(payload.text).toContain("Needs officer review. Simulated case · no dispatch.");
+  expect(payload.url).toMatch(/\/demo$/);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+  });
+  await receipt.getByRole("button", { name: "Share case" }).click();
+  await expect(receipt.getByText("Case details copied. Paste them into any message.")).toBeVisible();
+  const copied = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+  expect(copied[0]).toContain(id);
+  expect(copied[0]).toMatch(/\/demo$/);
+});
+
+test("the officer map pins the resident's case and shows the simulated team arrival", async ({ page }) => {
+  await page.goto("/demo?report=sample");
+  await page.getByRole("button", { name: "Submit sample incident" }).click();
+  await page.getByRole("link", { name: "Open officer view" }).click();
+  const pin = page.getByRole("link", { name: /^Citizen case PAW-DEMO-\d{4} on the map:/ });
+  await expect(pin).toHaveAccessibleName(/Needs officer review\. Simulated/);
+
+  const card = page.locator("#demo-case-card");
+  await card.getByLabel("Sample ward team").selectOption("Ward 14 rapid response team");
+  await card.getByRole("button", { name: "Assign team" }).click();
+  await expect(pin).toHaveAccessibleName(/Assigned to Ward 14 rapid response team\. Arriving in about 9 min/);
+  await expect(page.locator(".demo-case-route")).toBeVisible();
+
+  await card.getByRole("button", { name: "Record site inspection" }).click();
+  await expect(pin).toHaveAccessibleName(/Site inspected · sanitation follow-up assigned\. Simulated/);
+  await expect(page.locator(".demo-case-route")).toHaveCount(0);
+  await pin.click();
+  await expect(page).toHaveURL(/#demo-case-card$/);
+});
+
 test("voice controls select English, Hindi and Marathi and preserve transcribed text", async ({
   page,
 }) => {

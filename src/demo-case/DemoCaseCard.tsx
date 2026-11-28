@@ -48,7 +48,7 @@ export default function DemoCaseCard() {
 
   const canAssign = canRecord(item, "assigned");
   return (
-    <section className="da-card demo-case-card" aria-label={`Citizen case ${item.id}`}>
+    <section id="demo-case-card" className="da-card demo-case-card" aria-label={`Citizen case ${item.id}`}>
       <div className="da-card-title">
         <div>
           <h2 ref={heading} tabIndex={-1}>

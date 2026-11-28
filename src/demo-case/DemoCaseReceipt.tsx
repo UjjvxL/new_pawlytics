@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Share2, X } from "lucide-react";
 import DemoCaseTimeline from "./DemoCaseTimeline";
 import {
   DEMO_CASE_LABEL,
@@ -24,6 +24,7 @@ type Props = {
 /** Resident-side receipt for the simulated case. Escape or the close button dismisses it. */
 export default function DemoCaseReceipt({ item, onChange, close, reset }: Props) {
   const [error, setError] = useState(false);
+  const [shareNote, setShareNote] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   useEffect(() => {
@@ -33,6 +34,24 @@ export default function DemoCaseReceipt({ item, onChange, close, reset }: Props)
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [close]);
+
+  /** Uses the phone's share sheet when there is one, otherwise copies the details. */
+  async function shareCase() {
+    const text = `Pawlytics case ${item.id}: ${statusLabel(item)}. ${DEMO_CASE_LABEL}. Try the demo:`;
+    const url = new URL(DEMO_ROUTES.citizen, window.location.origin).href;
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: `Pawlytics case ${item.id}`, text, url });
+        setShareNote("");
+      } else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setShareNote("Case details copied. Paste them into any message.");
+      }
+    } catch (shareError) {
+      if (shareError instanceof DOMException && shareError.name === "AbortError") return;
+      setShareNote(`Could not share from this browser. The case ID is ${item.id}.`);
+    }
+  }
 
   return (
     <div className="scrim">
@@ -94,9 +113,19 @@ export default function DemoCaseReceipt({ item, onChange, close, reset }: Props)
         <a className="submit-report demo-case-link" href={DEMO_ROUTES.authority}>
           Open officer view
         </a>
-        <button type="button" className="demo-sample-photo demo-case-reset" onClick={reset}>
-          Reset demo
-        </button>
+        <div className="demo-case-receipt-actions">
+          <button type="button" className="demo-sample-photo" onClick={() => void shareCase()}>
+            <Share2 aria-hidden="true" /> Share case
+          </button>
+          <button type="button" className="demo-sample-photo" onClick={reset}>
+            Reset demo
+          </button>
+        </div>
+        {shareNote && (
+          <p className="demo-case-share-note" role="status">
+            {shareNote}
+          </p>
+        )}
       </section>
     </div>
   );

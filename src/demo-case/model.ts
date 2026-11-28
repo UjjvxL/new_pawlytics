@@ -36,6 +36,13 @@ export const SAMPLE_WARD_TEAMS = [
 ] as const;
 export type SampleWardTeam = (typeof SAMPLE_WARD_TEAMS)[number];
 
+/** Simulated travel time for each sample team, shown on the officer map once assigned. */
+export const SAMPLE_TEAM_ETA_MINUTES: Record<SampleWardTeam, number> = {
+  "Ward 12 sanitation team": 14,
+  "Ward 12 animal birth control team": 22,
+  "Ward 14 rapid response team": 9,
+};
+
 export const SAMPLE_OFFICER_ROLE = "Sample ward officer";
 export const INSPECTED_LABEL = "Site inspected · sanitation follow-up assigned";
 export const GATE_QUESTION = "Please confirm which school gate.";
@@ -235,6 +242,16 @@ const TIME_FORMAT = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
   minute: "2-digit",
 });
+
+const CLOCK_FORMAT = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+
+/** When the assigned sample team would arrive, or null before assignment. */
+export function teamArrival(item: DemoCase): { minutes: number; at: string } | null {
+  const assigned = item.history.find((event) => event.type === "assigned");
+  if (!item.team || !assigned) return null;
+  const minutes = SAMPLE_TEAM_ETA_MINUTES[item.team];
+  return { minutes, at: CLOCK_FORMAT.format(Date.parse(assigned.at) + minutes * 60_000) };
+}
 
 export function formatDemoTime(iso: string): string {
   const time = Date.parse(iso);
