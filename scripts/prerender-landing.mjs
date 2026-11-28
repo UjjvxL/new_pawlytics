@@ -29,10 +29,20 @@ const mount = '<div id="root"></div>';
 if (!shell.includes(mount)) throw new Error("dist/index.html has no empty #root to pre-render into.");
 if (!markup.includes('class="lp"')) throw new Error("The landing page rendered unexpected markup.");
 
-await writeFile(new URL("app.html", dist), shell.replace(/<title>[^<]*<\/title>/, "<title>Pawlytics</title>"));
+const assets = await readdir(new URL("assets/", dist));
+
+// The app shell starts fetching the map app's code and styles alongside the entry
+// script, instead of waiting for the entry to request them.
+const appChunks = [
+  ...assets.filter((name) => /^App-.+\.css$/.test(name)).map((name) => `<link rel="stylesheet" href="/assets/${name}" />`),
+  ...assets.filter((name) => /^App-.+\.js$/.test(name)).map((name) => `<link rel="modulepreload" href="/assets/${name}" />`),
+].join("\n    ");
+await writeFile(
+  new URL("app.html", dist),
+  shell.replace(/<title>[^<]*<\/title>/, "<title>Pawlytics</title>").replace("</head>", `  ${appChunks}\n  </head>`),
+);
 
 // Preload the Latin subsets of the two landing fonts so the headline doesn't reflow on load.
-const assets = await readdir(new URL("assets/", dist));
 const fontPreloads = [/^anek-latin-latin-wdth-normal-.+\.woff2$/, /^dm-sans-latin-wght-normal-.+\.woff2$/]
   .map((pattern) => assets.find((name) => pattern.test(name)))
   .filter(Boolean)

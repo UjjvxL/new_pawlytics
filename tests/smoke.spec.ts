@@ -415,6 +415,9 @@ test("map header and bottom controls stay aligned at phone widths", async ({
     "phone-layout assertion",
   );
   await page.goto("/app");
+  // The map app loads as its own chunk after the page shell, so wait for it to render.
+  await expect(page.locator(".topbar .search-bar")).toBeVisible();
+  await expect(page.locator(".bottom-actions")).toBeVisible();
 
   const layout = await page.evaluate(() => {
     const rect = (selector: string) => {
