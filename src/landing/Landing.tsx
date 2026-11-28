@@ -138,8 +138,8 @@ function Header() {
             <a className="lp-btn lp-btn--ghost lp-header__map" href="/app" data-magnetic="">
               Open the map
             </a>
-            <a className="lp-btn lp-btn--primary lp-header__cta" href="#contact" data-magnetic="">
-              Request a walkthrough
+            <a className="lp-btn lp-btn--primary lp-header__cta" href="/demo" data-magnetic="">
+              Try the demo
             </a>
             <button
               type="button"
@@ -167,8 +167,8 @@ function Header() {
             ))}
           </ul>
           <div className="lp-menu__actions">
-            <a className="lp-btn lp-btn--primary lp-btn--lg" href="#contact" onClick={close}>
-              Request a walkthrough
+            <a className="lp-btn lp-btn--primary lp-btn--lg" href="/demo" onClick={close}>
+              Try the demo
             </a>
             <a className="lp-btn lp-btn--ghost lp-btn--lg" href="/app">
               Open the live map
@@ -194,8 +194,8 @@ function Hero() {
             walking routes.
           </p>
           <div className="lp-hero__actions" data-reveal="" style={order(7)}>
-            <a className="lp-btn lp-btn--primary lp-btn--lg" href="#contact" data-magnetic="">
-              Request a walkthrough
+            <a className="lp-btn lp-btn--primary lp-btn--lg" href="/demo" data-magnetic="">
+              Try the demo
             </a>
             <a className="lp-text-link" href="/app">
               Open the live map

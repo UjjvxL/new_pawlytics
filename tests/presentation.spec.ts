@@ -99,11 +99,11 @@ test("sample incident becomes one simulated case shared by the citizen receipt a
   await page.goto("/demo?report=1");
   const sheet = page.locator(".report-sheet");
   await sheet.getByRole("button", { name: "Try sample incident" }).click();
-  await expect(sheet.locator("textarea")).toHaveValue(
+  await expect(sheet.locator(".sample-preview p")).toHaveText(
     "Two dogs chased pedestrians outside a school gate at dismissal. No bite reported.",
   );
   await expect(sheet.getByText("Sample school gate, Demo Sector 4 (fictional)")).toBeVisible();
-  await expect(sheet.locator(".photo-picker img")).toBeVisible();
+  await expect(sheet.getByRole("img", { name: "Sample dog sighting" })).toBeVisible();
   await sheet.getByRole("button", { name: "Submit sample incident" }).click();
 
   const receipt = page.getByRole("dialog", { name: "Case receipt" });
@@ -116,7 +116,7 @@ test("sample incident becomes one simulated case shared by the citizen receipt a
   expect(stored).toContain(id);
   expect(stored).not.toMatch(/data:|base64|blob:/);
 
-  await receipt.getByRole("link", { name: "Open authority demo" }).click();
+  await receipt.getByRole("link", { name: "Open officer view" }).click();
   await expect(page).toHaveURL(/\/demo\/authority$/);
   const card = page.getByRole("region", { name: `Citizen case ${id}` });
   await expect(card.getByText("Simulated case · no dispatch")).toBeVisible();
@@ -133,7 +133,7 @@ test("sample incident becomes one simulated case shared by the citizen receipt a
   await expect(card.locator(".da-severity")).toHaveText(inspected);
   await expect(card.getByText(/^Sample ward officer · /)).toHaveCount(2);
 
-  await card.getByRole("link", { name: "View citizen receipt" }).click();
+  await card.getByRole("link", { name: /Resident view/ }).click();
   await expect(receipt.locator(".demo-case-id")).toHaveText(id);
   await expect(receipt.getByTestId("demo-case-status")).toHaveText(inspected);
   await page.reload();
@@ -155,6 +155,43 @@ test("sample incident becomes one simulated case shared by the citizen receipt a
   await page.goto("/demo/authority");
   await expect(page.getByRole("heading", { name: "No citizen case in this tab yet" })).toBeVisible();
   expect(submissions).toBe(0);
+});
+
+test("a resident can answer an officer's evidence request before assignment", async ({ page }) => {
+  await page.goto("/demo?report=sample");
+  await page.getByRole("button", { name: "Submit sample incident" }).click();
+  await page.getByRole("link", { name: "Open officer view" }).click();
+  const card = page.getByRole("region", { name: /^Citizen case PAW/ });
+  await card.getByRole("button", { name: "Request more evidence" }).click();
+  await expect(card.getByRole("button", { name: "Assign team" })).toBeDisabled();
+  await card.getByRole("link", { name: /Resident view/ }).click();
+  await expect(page.getByTestId("demo-case-status")).toHaveText("Awaiting resident reply");
+  await page.getByRole("button", { name: "Send sample reply" }).click();
+  await page.reload();
+  await expect(page.getByTestId("demo-case-status")).toHaveText("Needs officer review");
+  await page.getByRole("link", { name: "Open officer view" }).click();
+  await expect(card.getByText("East gate, beside the bus stop.")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Assign team" })).toBeEnabled();
+});
+
+test("sample route comparison works with external maps unavailable", async ({ page }) => {
+  await page.route(/googleapis\.com|openstreetmap\.org/, route => route.abort());
+  await page.goto("/demo");
+  const trigger = page.getByRole("button", { name: "Compare sample routes" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Knowledge Park II to Pari Chowk" });
+  await expect(dialog.getByRole("radio", { name: "Direct path" })).toBeChecked();
+  await dialog.getByRole("radio", { name: /Alternative/ }).check();
+  await expect(dialog.getByRole("status")).toContainText("2 minutes");
+  await expect(dialog).toHaveAttribute("data-route", "alternative");
+  await dialog.getByRole("button", { name: "Close route comparison" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.getByRole("button", { name: "Navigate safely" }).click();
+  await page.locator(".route-sheet").getByRole("button", { name: "Compare sample routes" }).click();
+  await expect(dialog.getByRole("radio", { name: "Direct path" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });
 
 test("voice controls select English, Hindi and Marathi and preserve transcribed text", async ({

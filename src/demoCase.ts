@@ -25,7 +25,7 @@ export const SAMPLE_WARD_TEAMS = [
 export const SAMPLE_OFFICER_ROLE = "Sample ward officer";
 export const INSPECTED_LABEL = "Site inspected · sanitation follow-up assigned";
 
-export type DemoCaseStatus = "needs-review" | "assigned" | "inspected";
+export type DemoCaseStatus = "needs-review" | "awaiting-details" | "assigned" | "inspected";
 export type DemoCaseEvent = { status: DemoCaseStatus; label: string; actor: string; at: string };
 export type DemoCase = {
   version: 1;
@@ -51,7 +51,7 @@ function isDemoCase(value: unknown): value is DemoCase {
     item.version === 1 &&
     typeof item.id === "string" &&
     /^PAW-DEMO-\d{4}$/.test(item.id) &&
-    ["needs-review", "assigned", "inspected"].includes(item.status as string) &&
+    ["needs-review", "awaiting-details", "assigned", "inspected"].includes(item.status as string) &&
     typeof item.statusLabel === "string" &&
     Array.isArray(item.history)
   );
@@ -104,6 +104,25 @@ export function createDemoCase(observedAt: string, now = new Date()): DemoCase {
     team: null,
     officerRole: null,
     history: [{ status: "needs-review", label: "Submitted · needs officer review", actor: "Citizen (sample)", at }],
+  };
+}
+
+export const GATE_QUESTION = "Please confirm which school gate.";
+export const GATE_REPLY = "East gate, beside the bus stop.";
+
+export function askAboutGate(item: DemoCase): DemoCase {
+  if (item.status !== "needs-review" || item.history.some(event => event.status === "awaiting-details")) return item;
+  return {
+    ...item, status: "awaiting-details", statusLabel: "Awaiting resident reply",
+    history: [...item.history, { status: "awaiting-details", label: GATE_QUESTION, actor: SAMPLE_OFFICER_ROLE, at: new Date().toISOString() }],
+  };
+}
+
+export function confirmGate(item: DemoCase): DemoCase {
+  if (item.status !== "awaiting-details") return item;
+  return {
+    ...item, status: "needs-review", statusLabel: "Needs officer review",
+    history: [...item.history, { status: "needs-review", label: GATE_REPLY, actor: "Resident (sample)", at: new Date().toISOString() }],
   };
 }
 

@@ -38,7 +38,7 @@ const RISK_PINS = [
 
 const at = (x: number, y: number) => ({ left: `${(x / 720) * 100}%`, top: `${(y / 600) * 100}%` });
 
-export default function HeroMap() {
+export default function HeroMap({ comparison = false }: { comparison?: boolean }) {
   const figure = useRef<HTMLElement>(null);
 
   // The sequence plays once on load. When the map starts below the fold (phones),
@@ -122,7 +122,7 @@ export default function HeroMap() {
           Pari Chowk
         </span>
       </div>
-      <div className="lp-hero__legend">
+      {!comparison && <div className="lp-hero__legend">
         <p>
           <span className="lp-swatch" aria-hidden="true" />
           <span>
@@ -135,7 +135,7 @@ export default function HeroMap() {
             <strong>Direct path.</strong> Crosses an active hotspot.
           </span>
         </p>
-      </div>
+      </div>}
       <figcaption>Illustrative map of the Greater Noida demo area.</figcaption>
     </figure>
   );

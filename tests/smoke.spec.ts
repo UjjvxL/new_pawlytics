@@ -108,7 +108,7 @@ test("NCR scale demo is isolated and exposes judge route presets", async ({
   expect(controlSize?.height).toBeLessThanOrEqual(40);
   await demoControl.click();
   await expect(page.getByText("LIVE NCR SCALE DEMO")).toBeVisible();
-  await expect(page.getByText(/480.*demo dogs/)).toBeVisible();
+  await expect(page.getByText(/480.*dogs reported/)).toBeVisible();
   await expect(page.getByText("Safe path", { exact: true })).toBeVisible();
   await expect(page.getByText("Manual route testing")).toHaveCount(0);
   await page.getByRole("button", { name: "Where to?" }).click();

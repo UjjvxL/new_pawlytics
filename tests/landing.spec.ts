@@ -30,7 +30,7 @@ test("landing page explains Pawlytics without loading the map app", async ({ pag
     page.getByRole("heading", { level: 1, name: "Dog-safety reports your city can act on." }),
   ).toBeVisible();
   await expect(page.locator(".lp-hero").getByRole("link", { name: "Open the live map" })).toHaveAttribute("href", "/app");
-  await expect(page.locator(".lp-hero").getByRole("link", { name: "Request a walkthrough" })).toHaveAttribute("href", "#contact");
+  await expect(page.locator(".lp-hero").getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/demo");
 
   const main = page.getByRole("main");
   for (const name of [
@@ -72,7 +72,7 @@ test("the story highlights each step as it scrolls into view", async ({ page }) 
 test("the step rail jumps between story steps when 3D is running", async ({ page }) => {
   await page.goto("/");
   test.skip((await worldSettled(page)) !== "ready", "WebGL unavailable in this browser; the 2D fallback has no rail");
-  await page.locator("#step-report").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.locator("#step-report").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   const rail = page.getByRole("navigation", { name: "Story steps" });
   await expect(rail).toHaveAttribute("data-visible", "true");
   await rail.getByRole("link", { name: "3" }).click();

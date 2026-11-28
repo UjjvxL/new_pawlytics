@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import {
   DEMO_CASE_LABEL,
   SAMPLE_INCIDENT,
   SAMPLE_WARD_TEAMS,
+  askAboutGate,
   assignDemoCase,
   formatDemoTime,
   inspectDemoCase,
@@ -16,13 +17,20 @@ import {
 /** The citizen's simulated case, shown above the seeded sample queue in the authority demo. */
 export default function DemoCaseCard() {
   const [item, setItem] = useState<DemoCase | null>(() => readDemoCase());
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [saveError, setSaveError] = useState(false);
+  const caseId = item?.id;
+  useEffect(() => {
+    if (caseId) heading.current?.focus();
+  }, [caseId]);
   const [team, setTeam] = useState<string>(SAMPLE_WARD_TEAMS[0]);
   useEffect(() => onDemoCaseRestore(setItem), []);
   const update = (next: DemoCase) => {
     try {
       setItem(saveDemoCase(next));
+      setSaveError(false);
     } catch {
-      setItem(next);
+      setSaveError(true);
     }
   };
 
@@ -46,10 +54,10 @@ export default function DemoCaseCard() {
     <section className="da-card demo-case-card" aria-label={`Citizen case ${item.id}`}>
       <div className="da-card-title">
         <div>
-          <h2>
+          <h2 ref={heading} tabIndex={-1}>
             Citizen case <span className="demo-case-id">{item.id}</span>
           </h2>
-          <p>Submitted from the citizen demo in this browser tab</p>
+          <p>Officer view · Resident report</p>
         </div>
         <span className="demo-case-label">{DEMO_CASE_LABEL}</span>
       </div>
@@ -73,7 +81,7 @@ export default function DemoCaseCard() {
         </div>
       </div>
       <div className="da-head-actions demo-case-actions">
-        <select aria-label="Sample ward team" value={team} onChange={(event) => setTeam(event.target.value)} disabled={item.status !== "needs-review"}>
+        <select aria-label="Sample ward team" value={item.team ?? team} onChange={(event) => setTeam(event.target.value)} disabled={item.status !== "needs-review"}>
           {SAMPLE_WARD_TEAMS.map((name) => (
             <option key={name}>{name}</option>
           ))}
@@ -84,8 +92,12 @@ export default function DemoCaseCard() {
         <button type="button" onClick={() => update(inspectDemoCase(item))} disabled={item.status !== "assigned"}>
           Record site inspection
         </button>
+        {item.status === "needs-review" && !item.history.some(event => event.status === "awaiting-details") && (
+          <button type="button" onClick={() => update(askAboutGate(item))}>Request more evidence</button>
+        )}
+        {saveError && <p role="alert">Could not save this decision in this tab. Please retry.</p>}
         <a className="da-primary" href="/demo?receipt=1">
-          View citizen receipt
+          Resident view · View receipt
         </a>
       </div>
       <div className="da-timeline" aria-label="Case history">

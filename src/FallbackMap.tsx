@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ExternalLink, X } from "lucide-react";
 import type { Sighting } from "./types";
+import { NCR_DEMO_DESTINATIONS } from "./demoData";
 
 type Point = { lat: number; lng: number };
 export default function FallbackMap({ sightings, location, onSelect, onMapTap }: {
@@ -56,7 +57,7 @@ export default function FallbackMap({ sightings, location, onSelect, onMapTap }:
   return <div ref={node} className="free-map-fallback" role="region" aria-label="OpenStreetMap fallback" />;
 }
 
-export function FallbackRouteSheet({ location, close }: { location: Point | null; close: () => void }) {
+export function FallbackRouteSheet({ location, close, compareSample }: { location: Point | null; close: () => void; compareSample?: () => void }) {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const start = location ? `${location.lat},${location.lng}` : origin.trim();
@@ -65,7 +66,12 @@ export function FallbackRouteSheet({ location, close }: { location: Point | null
     <div className="sheet-title"><button onClick={close} aria-label="Close walking directions"><X /></button><div><h2>Walking directions</h2><p>Continue navigating while the map service is unavailable</p></div></div>
     {!location && <label>Starting point<input autoFocus value={origin} onChange={event => setOrigin(event.target.value)} placeholder="Street, landmark, or address" /></label>}
     <label>Destination<input autoFocus={Boolean(location)} value={destination} onChange={event => setDestination(event.target.value)} placeholder="Where are you walking?" /></label>
-    <p className="medical-note">Directions open in Google Maps. Pawlytics route risk comparison is unavailable in this mode.</p>
+    {compareSample && <div className="demo-destinations">
+      <button type="button" onClick={compareSample}>Compare sample routes</button>
+      <small>Sample destinations in Greater Noida</small>
+      {NCR_DEMO_DESTINATIONS.map(place => <button key={place.label} type="button" onClick={() => setDestination(place.label + ", Greater Noida")}>{place.label}</button>)}
+    </div>}
+    <p className="medical-note">Directions for your own walk open in Google Maps.</p>
     {start && destination.trim() && <a className="care-link" href={`https://www.google.com/maps/dir/?${params}`} target="_blank" rel="noreferrer"><ExternalLink size={18} />Open walking directions</a>}
   </section></div>;
 }

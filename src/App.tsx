@@ -73,6 +73,7 @@ import PawLogo from "./PawLogo";
 import DemoAuthorityPortal from "./DemoAuthorityPortal";
 import WatchDemo from "./WatchDemo";
 import CctvDemo from "./CctvDemo";
+import SampleRoutes from "./SampleRoutes";
 import DemoCaseReceipt from "./DemoCaseReceipt";
 import { DEMO_CASE_LABEL, SAMPLE_INCIDENT, clearDemoCase, createDemoCase, onDemoCaseRestore, readDemoCase, saveDemoCase, type DemoCase } from "./demoCase";
 import AuthorityMfa, { MfaSignIn } from "./AuthorityMfa";
@@ -347,14 +348,21 @@ export default function App() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mapsReady, setMapsReady] = useState(false);
-  const [mapsFailed, setMapsFailed] = useState(false);
+  const demoMode = window.location.pathname === "/demo";
+  const [mapsFailed, setMapsFailed] = useState(demoMode && !import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
   const [initialMapReady, setInitialMapReady] = useState(false);
   const [sightings, setSightings] = useState<Sighting[]>([]);
   const [sightingsReady, setSightingsReady] = useState(false);
   const [reportOpen, setReportOpen] = useState(() => window.location.pathname === "/demo" && new URLSearchParams(window.location.search).has("report"));
   const [riskClock, setRiskClock] = useState(Date.now());
   useEffect(() => { const timer = window.setInterval(() => setRiskClock(Date.now()), 60_000); return () => window.clearInterval(timer); }, []);
+  const [sampleRoutesOpen, setSampleRoutesOpen] = useState(false);
+  const sampleRouteTrigger = useRef<HTMLButtonElement>(null);
   const [routeOpen, setRouteOpen] = useState(false);
+  function openSampleRoutes() {
+    setRouteOpen(false);
+    setSampleRoutesOpen(true);
+  }
   const [selected, setSelected] = useState<Hotspot | null>(null);
   const [location, setLocation] = useState<google.maps.LatLngLiteral | null>(
     null,
@@ -376,7 +384,6 @@ export default function App() {
   const testMode =
     window.location.pathname === "/test" ||
     new URLSearchParams(window.location.search).has("test");
-  const demoMode = window.location.pathname === "/demo";
   const [demoCase, setDemoCase] = useState(() => (demoMode ? readDemoCase() : null));
   const [receiptOpen, setReceiptOpen] = useState(() => demoMode && new URLSearchParams(window.location.search).has("receipt"));
   const [reportSample, setReportSample] = useState(() => demoMode && new URLSearchParams(window.location.search).get("report") === "sample");
@@ -602,13 +609,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!mapsFailed || !navigator.geolocation) return;
+    if (!mapsFailed || demoMode || !navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(position => {
       setLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
       setLocationState("tracking");
     }, () => setLocationState("unavailable"), { maximumAge: 30_000, timeout: 10_000 });
     return () => navigator.geolocation.clearWatch(id);
-  }, [mapsFailed]);
+  }, [mapsFailed, demoMode]);
 
   useEffect(() => {
     if (!mapsReady || !map.current) return;
@@ -1057,7 +1064,7 @@ export default function App() {
       {import.meta.env.VITE_GOOGLE_MAPS_API_KEY && !initialMapReady && !mapsFailed && (
         <MapLoadingDog />
       )}
-      {!import.meta.env.VITE_GOOGLE_MAPS_API_KEY && (
+      {!demoMode && !import.meta.env.VITE_GOOGLE_MAPS_API_KEY && (
         <div className="setup-state">
           <div className="brand-mark" title="Pawlytics">
             <PawLogo size={22} color="white" />
@@ -1191,7 +1198,7 @@ export default function App() {
       {demoMode && cctvDemoOpen && (
         <CctvDemo close={() => setCctvDemoOpen(false)} />
       )}
-      {locationState !== "tracking" && (
+      {locationState !== "tracking" && !(demoMode && mapsFailed && locationState === "finding") && (
         <div className={`location-status ${locationState}`}>
           <span className="location-spinner" />
           <div>
@@ -1216,8 +1223,8 @@ export default function App() {
         <ShieldCheck size={17} />
         {demoMode ? (
           <span>
-            <strong>{NCR_DEMO_STATS.dogs.toLocaleString()}</strong> demo dogs ·{" "}
-            {NCR_DEMO_STATS.hotspots} hotspots
+            <strong>{NCR_DEMO_STATS.dogs.toLocaleString()}</strong> dogs reported ·{" "}
+            {NCR_DEMO_STATS.hotspots} sample hotspots
           </span>
         ) : (
           <>
@@ -1227,6 +1234,7 @@ export default function App() {
         )}
       </div>
       {demoMode && (
+        <div className="demo-shortcuts">
         <button
           type="button"
           className="demo-case-chip"
@@ -1245,6 +1253,8 @@ export default function App() {
             <span>Try sample incident</span>
           )}
         </button>
+        <button ref={sampleRouteTrigger} className="demo-case-chip sample-route-trigger" onClick={openSampleRoutes}>Compare sample routes</button>
+        </div>
       )}
       {demoMode && (
         <>
@@ -1286,8 +1296,9 @@ export default function App() {
               >
                 <i /> Density when zoomed out
               </span>
+              <p className="sample-map-key">Amber marks 1–4 reported dogs and red marks 5 or more{mapsFailed ? " in a sample sighting." : " across nearby sightings within 250 m."} Counts can include repeat sightings of the same dog.</p>
               <a className="demo-authority-link" href="/demo/authority">
-                <BarChart3 size={13} /> Open authority command
+                <BarChart3 size={13} /> Open officer view
               </a>
               <a className="demo-authority-link watch" href="/demo/watch">
                 <HeartPulse size={13} /> Open Watch demo
@@ -1487,7 +1498,7 @@ export default function App() {
       {notice && (
         <StatusNotice message={notice} close={() => setNotice("")} />
       )}
-      {routeOpen && mapsFailed && <Suspense fallback={null}><FallbackRouteSheet location={location} close={() => setRouteOpen(false)} /></Suspense>}
+      {routeOpen && mapsFailed && <Suspense fallback={null}><FallbackRouteSheet location={location} close={() => setRouteOpen(false)} compareSample={demoMode ? openSampleRoutes : undefined} /></Suspense>}
       {routeOpen && !mapsFailed && (
         <RouteSheet
           map={map.current}
@@ -1501,6 +1512,7 @@ export default function App() {
           safeRouting={safeRouting}
           demoMode={demoMode}
           presetDestination={serviceRouteTarget}
+          compareSample={openSampleRoutes}
           onRouteReady={(fn) => {
             reroute.current = fn;
           }}
@@ -1525,9 +1537,14 @@ export default function App() {
           }}
         />
       )}
+      {demoMode && sampleRoutesOpen && <SampleRoutes close={() => {
+        setSampleRoutesOpen(false);
+        requestAnimationFrame(() => sampleRouteTrigger.current?.focus({ preventScroll: true }));
+      }} />}
       {demoMode && receiptOpen && demoCase && (
         <DemoCaseReceipt
           item={demoCase}
+          onChange={setDemoCase}
           close={() => {
             setReceiptOpen(false);
             window.history.replaceState(null, "", "/demo");
@@ -2807,6 +2824,7 @@ function RouteSheet({
   setNavigation,
   safeRouting,
   demoMode,
+  compareSample,
   presetDestination,
   onRouteReady,
 }: {
@@ -2820,6 +2838,7 @@ function RouteSheet({
   setNavigation: (v: NavigationInfo) => void;
   safeRouting: boolean;
   demoMode: boolean;
+  compareSample: () => void;
   presetDestination: { label: string; lat: number; lng: number } | null;
   onRouteReady: (fn: (risks: Sighting[]) => Promise<void>) => void;
 }) {
@@ -3128,7 +3147,8 @@ function RouteSheet({
         )}
         {demoMode && !suggestions.length && (
           <div className="demo-destinations">
-            <small>One-tap judge routes from your current position</small>
+            <button type="button" disabled={routing} onClick={compareSample}>Compare sample routes</button>
+            <small>Walking destinations from your current position</small>
             {NCR_DEMO_DESTINATIONS.map((destination) => (
               <button
                 key={destination.label}
@@ -3332,7 +3352,6 @@ function ReportSheet({
     setDescription(SAMPLE_INCIDENT.description);
     setSeverity("high");
     setObservedAt(new Date(Date.now() - 10 * 60_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
-    attachSamplePhoto();
   }
   useEffect(() => {
     if (presentation && sampleOnOpen) loadSample();
@@ -3372,6 +3391,14 @@ function ReportSheet({
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (presentation && sample) {
+      try {
+        const item = saveDemoCase(createDemoCase(new Date(observedAt).toISOString()));
+        close();
+        onDemoCase?.(item);
+      } catch { onStatus("Browser storage is unavailable. The demo case could not be saved."); }
+      return;
+    }
     if (!photo)
       return onStatus(
         "Please add a current photo so AI can verify the report.",
@@ -3381,14 +3408,6 @@ function ReportSheet({
     const observationTime = new Date(observedAt).getTime();
     if (!Number.isFinite(observationTime) || observationTime > Date.now() + 5 * 60_000 || observationTime < Date.now() - 7 * 86_400_000)
       return onStatus("Choose an observation time within the last seven days.");
-    if (presentation && sample) {
-      try {
-        const item = saveDemoCase(createDemoCase(new Date(observationTime).toISOString()));
-        close();
-        onDemoCase?.(item);
-      } catch { onStatus("Browser storage is unavailable. The demo case could not be saved."); }
-      return;
-    }
     if (presentation) {
       try {
         sessionStorage.setItem("pawlytics:presentation-report", JSON.stringify({description: description.trim(),category,severity,observedAt:new Date(observationTime).toISOString(),lat:28.4589,lng:77.4947,photoName:photo.name,mode:"presentation-only"}));
@@ -3490,20 +3509,24 @@ function ReportSheet({
       <section className="sheet report-sheet">
         <div className="sheet-handle" />
         <div className="sheet-title">
-          <button onClick={close}>
+          <button onClick={close} aria-label={sample ? "Close sample report" : "Close report"}>
             <X />
           </button>
           <div>
-            <h2>Report a dog sighting</h2>
+            <h2>{sample ? "Report a sample incident" : "Report a dog sighting"}</h2>
             <p>{presentation ? (sample ? DEMO_CASE_LABEL : "Presentation draft · no server submission") : "Your report will be checked by AI"}</p>
           </div>
         </div>
         <form onSubmit={submit}>
-          {presentation && (sample
-            ? <div className="presentation-note">Fictional sample incident. Submitting creates one simulated case in this browser tab. Nothing is uploaded or dispatched.</div>
-            : <div className="presentation-note">Sample NCR location and local draft only. Your photo stays in this browser and is not uploaded.</div>)}
-          {presentation && !sample && <button type="button" className="demo-sample-photo" onClick={loadSample}>Try sample incident</button>}
-          <label className="field-label">Category<select aria-label="Report category" value={category} disabled={sample} onChange={e => setCategory(e.target.value)}><option value="sighting">Dog sighting</option><option value="aggression">Chasing / aggression</option><option value="bite">Bite incident</option><option value="injured">Injured animal</option><option value="welfare">Animal welfare</option></select></label>
+          {sample ? <div className="sample-preview">
+            <img src={SAMPLE_INCIDENT.imagePath} alt="Sample dog sighting" />
+            <strong>{SAMPLE_INCIDENT.categoryLabel}</strong>
+            <p>{SAMPLE_INCIDENT.description}</p>
+            <small>{SAMPLE_INCIDENT.locationLabel} · {new Date(observedAt).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"})}</small>
+          </div> : <>
+          {presentation && <div className="presentation-note">Sample NCR location and local draft only. Your photo stays in this browser and is not uploaded.</div>}
+          {presentation && <button type="button" className="demo-sample-photo" onClick={loadSample}>Try sample incident</button>}
+          <label className="field-label">Category<select aria-label="Report category" value={category} onChange={e => setCategory(e.target.value)}><option value="sighting">Dog sighting</option><option value="aggression">Chasing / aggression</option><option value="bite">Bite incident</option><option value="injured">Injured animal</option><option value="welfare">Animal welfare</option></select></label>
           <label className="field-label">Observed at<input aria-label="Observation time" type="datetime-local" required value={observedAt} onChange={e => setObservedAt(e.target.value)} /></label>
           {saving && (
             <div className="report-progress" role="status" aria-live="polite">
@@ -3552,13 +3575,11 @@ function ReportSheet({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Example: Three street dogs are barking and chasing cyclists near the gate…"
               maxLength={500}
-              readOnly={sample}
             />
             <button
               type="button"
               className={listening ? "mic active" : "mic"}
               onClick={dictate}
-              disabled={sample}
               aria-label={`Dictate report in ${speechLanguage}`}
             >
               <Mic size={20} />
@@ -3572,7 +3593,6 @@ function ReportSheet({
                 key={v}
                 className={severity === v ? `selected ${v}` : ""}
                 onClick={() => setSeverity(v)}
-                disabled={sample}
               >
                 {v === "low" ? "Calm" : v === "medium" ? "Alert" : "Danger"}
               </button>
@@ -3589,7 +3609,7 @@ function ReportSheet({
               </>
             )}
           </div>
-          {!sample && <div className="photo-actions">
+          <div className="photo-actions">
             <label>
               <Camera size={18} />
               Take photo
@@ -3623,8 +3643,8 @@ function ReportSheet({
                 }}
               />
             </label>
-          </div>}
-          {presentation && !sample && <button type="button" className="demo-sample-photo" onClick={attachSamplePhoto}>Use sample photo</button>}
+          </div>
+          {presentation && <button type="button" className="demo-sample-photo" onClick={attachSamplePhoto}>Use sample photo</button>}
           {photo && (
             <p className="photo-evidence">
               {photoSource === "camera"
@@ -3650,10 +3670,11 @@ function ReportSheet({
           <div className="location-confirm">
             <MapPin />
             <div>
-              <strong>{presentation ? (sample ? SAMPLE_INCIDENT.locationLabel : "Sample NCR location") : initialLocation ? "Current location ready" : "Location permission requested on submit"}</strong>
+              <strong>{presentation ? "Sample NCR location" : initialLocation ? "Current location ready" : "Location permission requested on submit"}</strong>
               <span>Location and time help prevent false reports</span>
             </div>
           </div>
+          </>}
           <button className="submit-report" disabled={saving}>
             {saving ? stage : presentation ? (sample ? "Submit sample incident" : "Save demo draft") : "Submit for verification"}
           </button>

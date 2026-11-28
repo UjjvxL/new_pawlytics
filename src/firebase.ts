@@ -24,7 +24,11 @@ const config = {
 };
 
 export const isFirebaseConfigured = Boolean(config.apiKey && config.projectId);
-const app = initializeApp(config);
+// The SDK requires a project ID and key even to render an anonymous local demo.
+const app = initializeApp(isFirebaseConfigured ? config : {
+  projectId: "demo-pawlytics-local",
+  apiKey: "demo-pawlytics-local",
+});
 const appCheckKey = import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY;
 if (appCheckKey && import.meta.env.PROD)
   initializeAppCheck(app, {
