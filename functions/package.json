@@ -23,6 +23,6 @@
   "devDependencies": {
     "@types/piexifjs": "^1.0.0",
     "piexifjs": "^1.0.6",
-    "typescript": "^5.6.3"
+    "typescript": "^7.0.2"
   }
 }
