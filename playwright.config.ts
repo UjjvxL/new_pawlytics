@@ -20,6 +20,11 @@ export default defineConfig({
     permissions: ["geolocation"],
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Tests must never spend money: Google Places is blocked at the network level
+    // unless a run explicitly opts in with LIVE_GOOGLE_APIS=1.
+    launchOptions: process.env.LIVE_GOOGLE_APIS
+      ? undefined
+      : { args: ["--host-resolver-rules=MAP places.googleapis.com ~NOTFOUND"] },
   },
   projects: [
     {

@@ -50,7 +50,7 @@ One fictional report travels from a resident to an officer and back, in a single
 - Track server-confirmed report-processing stages and receive notifications, review outcomes, and downloadable report receipts.
 - View nearby reports and explainable 250-metre yellow/red hotspot zones.
 - Compare walking routes using active, time-decayed reports; review route-risk explanations and hand off a selected route to Google Maps.
-- Find emergency vets, hospitals, vet clinics, rescue NGOs, and rabies-care locations. If Google Maps is unavailable or quota-limited, the app provides an OpenStreetMap view and external search/directions links.
+- Find emergency vets, hospitals, vet clinics, rescue NGOs, and rabies-care locations: each button opens a Google Maps search near you (a plain link, so it costs nothing). If Google Maps is unavailable, the app provides an OpenStreetMap view and external search/directions links.
 - Read bite first-aid guidance and use location-aware links to find nearby care.
 - After a bite: see rabies-vaccine centres with free Google Maps directions (sample stock in the demo), pick the dose schedule on the vaccination card, and download a calendar file with a reminder for every dose. Everything runs in the browser, with no account or paid service.
 - View profile, contribution history, incentives, privacy controls, and report-verification status.
@@ -69,7 +69,7 @@ One fictional report travels from a resident to an officer and back, in a single
 - **Response headers** (set in `firebase.json`): every response sends `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that limits camera, microphone, location and fullscreen to the site itself. App pages also send `X-Frame-Options: SAMEORIGIN` and `Content-Security-Policy: frame-ancestors 'self'` against clickjacking. Firebase's reserved `/__/` URLs are left out because Firebase Auth embeds them during sign-in. Firebase Hosting enforces HTTPS with HSTS.
 - **Demo case data** (`src/demo-case/`): the stored record holds only an ID, status codes and timestamps. Stored values are size-capped, strictly validated and rebuilt from known fields before use, and every sentence on screen comes from code constants, so an edited record is ignored rather than displayed. Status changes follow an explicit transition table enforced in the model.
 - **Failure handling:** if the Maps key, quota or billing fails, the map code stops drawing on Google Maps and the OpenStreetMap fallback stays usable. An app-level error boundary shows a reload screen instead of a blank page.
-- **Supply chain:** GitHub Actions are pinned to commit SHAs, and Dependabot opens weekly update pull requests for the app, Cloud Functions and Actions. Each one runs the full checks before anything can deploy.
+- **Supply chain:** GitHub Actions are pinned to commit SHAs, and every change runs the full checks before it can deploy.
 
 ### Authority tools
 
@@ -120,7 +120,7 @@ Use one Firebase/Google Cloud project for the Firebase services, Maps APIs, and 
 
 1. Create a Firebase project, add a Web app, enable Google sign-in, and create the default Firestore database and Storage bucket.
 2. Use the **Blaze** plan for deployed Cloud Functions and Cloud Storage. Attach a billing account and review the relevant Firebase and Google Maps pricing/quotas before enabling live use.
-3. Enable these APIs in the same Google Cloud project: **Maps JavaScript API**, **Places API (New)**, **Geocoding API**, and **Routes API**.
+3. Enable these APIs in the same Google Cloud project: **Maps JavaScript API**, **Geocoding API**, and **Routes API**. Optionally enable **Places API (New)** for typed destination suggestions; it is billed per request, so set a daily quota first. The care directory does not use it.
 4. Create a Google Maps browser key. Restrict it to the app's website origins and only the APIs above. For local Vite development, allow `http://localhost:5173/*` and `http://127.0.0.1:5173/*`; add the production host `https://pawlytics-84071.web.app/*`.
 5. Copy the local setup template and fill in the Firebase web configuration, restricted Maps key, and server-only Gemini key:
 
@@ -180,7 +180,7 @@ npm run build
 npm test
 ```
 
-`npm test` includes lint, Functions unit tests, Firestore/Storage rules tests, callable integration tests, and Playwright browser tests. Emulator tests use the isolated `demo-pawlytics` project; they do not send SMS or use production data. Phone-sized browser tests emulate Chrome viewports and are not physical-device or Safari certification. Speech tests stub the browser API; actual microphone recognition depends on browser and operating-system support. On CI, Playwright retries a failed test once so a single flaky live-data check (Google Places or Maps) cannot block a deploy; local runs never retry.
+`npm test` includes lint, Functions unit tests, Firestore/Storage rules tests, callable integration tests, and Playwright browser tests. Emulator tests use the isolated `demo-pawlytics` project; they do not send SMS or use production data. Phone-sized browser tests emulate Chrome viewports and are not physical-device or Safari certification. Speech tests stub the browser API; actual microphone recognition depends on browser and operating-system support. Browser tests block the paid Google Places API at the network level, so a test run never spends money; the one live destination-search check runs only with `LIVE_GOOGLE_APIS=1`. On CI, Playwright retries a failed test once so a single flaky live-data check (Google Places or Maps) cannot block a deploy; local runs never retry.
 
 Optional live smoke tests create isolated test reports and remove their documents and images. Use only a designated test account and review the scripts before running:
 
@@ -205,7 +205,7 @@ The GitHub Actions workflow uses Google Cloud Workload Identity Federation (OIDC
 
 - Walkthrough requests land in the `partnerInquiries` Firestore collection; nothing emails the team yet. Enable a Firestore TTL policy on `inquiryRateLimits.expiresAt` so expired rate-limit counters are deleted.
 - Reports and public map signals depend on available, verified contributions. Early wards may have sparse data; absence of a hotspot is not evidence of safety.
-- Google Maps, Places, Routes, Gemini, Firebase quotas and billing apply. Configure API restrictions, budgets/alerts, and quota limits in Google Cloud.
+- Google Maps, Routes, Gemini and Firebase quotas and billing apply. Configure API restrictions, budgets/alerts, and daily quota limits in Google Cloud so usage stays inside the free tiers. Places API (New) is optional and billed per request; keep it disabled or capped.
 - Before a broad public launch, configure and enforce Firebase App Check, monitor abuse and spend, maintain backups, and complete privacy/legal review.
 - Route guidance is not a safety guarantee. AI output is not a medical diagnosis or proof of report authenticity.
 - The prototype does not connect to emergency dispatch/112, hospital/FHIR systems, or official municipal feeds. Watch sightings and CCTV examples are simulations and are labelled as such.

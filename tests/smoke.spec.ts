@@ -149,14 +149,11 @@ test("demo CCTV concept is clearly simulated and opens above fullscreen", async 
   await expect(page.getByRole("button", { name: "Open CCTV dog detection demo" })).toHaveCount(0);
 });
 
-test("NCR demo exposes live animal-care categories and place details", async ({
+test("NCR demo offers a free Google Maps search for every animal-care category", async ({
   page,
   context,
 }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "desktop-chrome",
-    "one live Places API check is sufficient",
-  );
+  test.skip(testInfo.project.name !== "desktop-chrome", "one layout check is sufficient");
   await context.setGeolocation({ latitude: 28.4589, longitude: 77.4947 });
   await page.goto("/demo");
 
@@ -168,53 +165,12 @@ test("NCR demo exposes live animal-care categories and place details", async ({
   if (!searchBounds || !filterBounds || !ncrBounds) throw new Error("Demo header bounds unavailable");
   expect(filterBounds.y - (searchBounds.y + searchBounds.height)).toBeLessThanOrEqual(8);
   expect(Math.abs(filterBounds.y - ncrBounds.y)).toBeLessThanOrEqual(1);
-  await expect(page.locator(".care-filters").getByText("Emergency vets", { exact: true })).toBeVisible();
-  await expect(page.locator(".care-filters").getByText("Pet hospitals", { exact: true })).toBeVisible();
-  await expect(page.locator(".care-filters").getByText("Vet clinics", { exact: true })).toBeVisible();
-  await expect(page.locator(".care-filters").getByText("Rescue NGOs", { exact: true })).toBeVisible();
-  await expect(page.locator(".care-filters").getByText("Rabies care", { exact: true })).toBeVisible();
-  await expect
-    .poll(async () =>
-      filters.locator("b").evaluateAll((counts) =>
-        counts.reduce((sum, count) => sum + (Number(count.textContent) || 0), 0),
-      ), { timeout: 30_000 })
-    .toBeGreaterThan(0);
-
-  const map = await page.locator(".map").boundingBox();
-  if (!map) throw new Error("Map bounds unavailable");
-  await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
-  for (let step = 0; step < 4; step += 1) {
-    await page.mouse.wheel(0, 800);
-    await page.waitForTimeout(150);
-  }
-  await expect(page.locator(".care-marker").first()).toBeVisible({ timeout: 20_000 });
-  await page.locator(".care-marker").first().click({ force: true });
-  const card = page.locator(".care-place-card");
-  await expect(card).toBeVisible();
-  await expect(card.getByRole("heading")).not.toBeEmpty();
-  await expect(card.getByRole("button", { name: "Route safely" })).toBeVisible();
-  await expect(card.getByRole("link", { name: "Google Maps", exact: true }))
-    .toHaveAttribute("href", /(maps\.google\.com|google\.com\/maps)/);
-
-  let callableProviderFound = false;
-  const careMarkerCount = await page.locator(".care-marker").count();
-  for (let index = 0; index < careMarkerCount; index += 1) {
-    await page.locator(".care-marker").nth(index).click({ force: true });
-    const callLink = page.locator('.care-place-card a[href^="tel:"]');
-    if (await callLink.count()) {
-      await expect(callLink).toHaveAttribute("href", /^tel:\+?\d+/);
-      callableProviderFound = true;
-      break;
-    }
-  }
-  expect(callableProviderFound).toBeTruthy();
-
-  const emergency = page.getByRole("button", { name: /Emergency vets/ });
-  if (await emergency.count()) {
-    await emergency.click();
-    await expect(emergency).toHaveAttribute("aria-pressed", "false");
-  } else {
-    await expect(page.getByRole("link", { name: "Search Emergency vets in Google Maps" })).toHaveAttribute("href", /google.com\/maps\/search/);
+  // Each category is a plain Google Maps search link: free, with no Places API call.
+  for (const category of ["Emergency vets", "Pet hospitals", "Vet clinics", "Rescue NGOs", "Rabies care"]) {
+    await expect(page.getByRole("link", { name: `Search ${category} in Google Maps` })).toHaveAttribute(
+      "href",
+      /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/,
+    );
   }
 });
 
@@ -282,6 +238,9 @@ test("Google map tiles and destination suggestions are operational", async ({
     testInfo.project.name !== "desktop-chrome",
     "one live API check is sufficient",
   );
+  // Destination suggestions use the paid Places API, so this check never runs by
+  // default or on CI. Run it by hand with LIVE_GOOGLE_APIS=1 when Places is enabled.
+  test.skip(!process.env.LIVE_GOOGLE_APIS, "Calls the paid Google Places API");
   await page.goto("/app");
   const secureContext = await page.evaluate(() => window.isSecureContext);
   if (!secureContext) {

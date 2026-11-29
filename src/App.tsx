@@ -331,6 +331,8 @@ function routeRisk(route: WalkingRoute, sightings: Sighting[]) {
   return Math.round(total * 10) / 10;
 }
 
+const NO_CARE_PLACES: CarePlace[] = [];
+
 /**
  * Google Maps disables itself after a key, quota or billing failure, and its objects can
  * then throw or return undefined. Tearing down map overlays must never take the whole
@@ -429,7 +431,8 @@ export default function App() {
   const [safeRouting, setSafeRouting] = useState(true);
   const [demoPanelOpen, setDemoPanelOpen] = useState(false);
   const [cctvDemoOpen, setCctvDemoOpen] = useState(() => window.location.pathname === "/demo" && new URLSearchParams(window.location.search).has("cctv"));
-  const [carePlaces, setCarePlaces] = useState<CarePlace[]>([]);
+  // No paid Places search fills this any more, so the care buttons are free Google Maps links.
+  const carePlaces = NO_CARE_PLACES;
   const [careFilters, setCareFilters] = useState<Set<CareCategory>>(
     () => new Set(CARE_CATEGORIES.map((category) => category.id)),
   );
@@ -824,65 +827,8 @@ export default function App() {
     });
   }, [mapsReady, mapsFailed, sightingsReady, sightings, testMode, demoMode, manualSightings, riskClock]);
 
-  useEffect(() => {
-    if (!mapsReady || testMode) return;
-    let active = true;
-    const center = location || { lat: 28.4589, lng: 77.4947 };
-    const cacheKey = `pawlytics:care:v2:${demoMode ? "demo" : "live"}:${center.lat.toFixed(1)}:${center.lng.toFixed(1)}`;
-    void (async () => {
-      try {
-        try {
-          const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
-          if (cached && Date.now() - cached.savedAt < 15 * 60_000 && Array.isArray(cached.places) && cached.places.length) {
-            if (active) setCarePlaces(cached.places);
-            return;
-          }
-        } catch { /* Storage may be unavailable in private browsers. */ }
-        const { Place } = (await google.maps.importLibrary("places")) as google.maps.PlacesLibrary;
-        const batches = await Promise.allSettled(
-          CARE_CATEGORIES.map(async (category) => {
-            const { places } = await Place.searchByText({
-              textQuery: location && !demoMode ? category.query.replace(/ near IILM University Greater Noida/gi, "").trim() : category.query,
-              fields: ["id", "displayName", "formattedAddress", "location", "rating", "userRatingCount", "nationalPhoneNumber", "internationalPhoneNumber", "googleMapsURI", "photos"],
-              locationBias: { center, radius: 18_000 },
-              maxResultCount: 10,
-              region: demoMode ? "IN" : undefined,
-              language: "en",
-            });
-            return places.flatMap((place): CarePlace[] => {
-              if (!place.id || !place.displayName || !place.location) return [];
-              return [{
-                id: place.id,
-                category: category.id,
-                name: place.displayName,
-                address: place.formattedAddress || "Greater Noida",
-                ...place.location.toJSON(),
-                rating: place.rating ?? undefined,
-                ratingCount: place.userRatingCount ?? undefined,
-                phone: place.nationalPhoneNumber ?? undefined,
-                internationalPhone: place.internationalPhoneNumber ?? undefined,
-                googleMapsUri: place.googleMapsURI || `https://www.google.com/maps/search/?api=1&query_place_id=${encodeURIComponent(place.id)}&query=${encodeURIComponent(place.displayName)}`,
-                photos: (place.photos || []).slice(0, 5).map((photo) => ({
-                  url: photo.getURI({ maxWidth: 900, maxHeight: 650 }),
-                  attribution: photo.authorAttributions.map((author) => author.displayName).filter(Boolean).join(", ") || "Google Maps contributor",
-                })),
-              }];
-            });
-          }),
-        );
-        // A provider can legitimately appear under multiple toggles (for
-        // example, a hospital that also provides rabies vaccination).
-        const places = batches.flatMap(batch => batch.status === "fulfilled" ? batch.value : []).slice(0, 50);
-        if (active) setCarePlaces(places);
-        if (places.length) {
-          try { sessionStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), places })); } catch { /* Browsing works without storage. */ }
-        }
-      } catch (error) {
-        console.error("care-places", error);
-      }
-    })();
-    return () => { active = false; };
-  }, [mapsReady, demoMode, testMode, location]);
+  // The nearby animal-care buttons open Google Maps searches, which are free. The app
+  // no longer runs its own Places searches: those were billed for every map load.
 
   useEffect(() => {
     if (!mapsReady || mapsFailed || !map.current) return;
